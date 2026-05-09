@@ -1,0 +1,19 @@
+# --- Adapter-Specific Egress Policy Configuration ---
+#
+# This file defines strict, deterministic rules that individual adapters
+# use to validate the *parameters* of a proposed action *before* execution.
+# This serves as a final, crucial security checkpoint.
+
+[run_query_adapter]
+# A denylist of dangerous, case-insensitive keywords that must not appear
+# in any SQL query string passed to the 'run_query' adapter.
+forbidden_keywords = [
+    "delete",
+    "drop",
+    "insert",
+    "update",
+    "grant",
+    "revoke",
+    "alter",
+    "truncate",
+]

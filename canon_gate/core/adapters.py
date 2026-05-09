@@ -1,0 +1,31 @@
+from __future__ import annotations
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .models import ActionProposal
+
+
+class BaseAdapter(ABC):
+    """
+    The abstract base class for all execution adapters.
+
+    Each adapter is responsible for handling the execution logic for a single,
+    specific action type.
+    """
+    action_name: str
+
+    @abstractmethod
+    def execute(self, proposal: "ActionProposal") -> dict:
+        """
+        Executes the validated action.
+
+        Args:
+            proposal: The validated ActionProposal object.
+
+        Returns:
+            A dictionary containing the results of the execution, which will
+            be embedded in the final GateDecision. Must include at least
+            a "status" and "message" key.
+        """
+        pass

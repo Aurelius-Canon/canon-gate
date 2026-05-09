@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canon Gate Demo</title>
+    <style>
+        /* Basic styling for clarity */
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; background-color: #f7f7f7; }
+        header { background-color: #24292e; color: white; padding: 1rem 2rem; }
+        main { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; padding: 2rem; max-width: 1400px; margin: auto; }
+        .column { display: flex; flex-direction: column; gap: 1.5rem; }
+        .panel { background-color: white; border-radius: 8px; border: 1px solid #e1e4e8; padding: 1.5rem; }
+        h1, h2, h3 { margin-top: 0; }
+        h1 { font-size: 1.5rem; }
+        h2 { font-size: 1.25rem; border-bottom: 1px solid #e1e4e8; padding-bottom: 0.5rem; margin-bottom: 1rem; }
+        h3 { font-size: 1rem; color: #586069; margin-bottom: 0.5rem; }
+        textarea, button { font-size: 1rem; padding: 0.5rem; border-radius: 6px; border: 1px solid #d1d5da; }
+        textarea { width: calc(100% - 1rem); resize: vertical; min-height: 50px; }
+        button { cursor: pointer; background-color: #2ea44f; color: white; border: 1px solid rgba(27, 31, 35, .15); font-weight: 600; }
+        button:hover { background-color: #2c974b; }
+        .preset-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .preset-buttons button { background-color: #f6f8fa; color: #24292e; font-weight: 400; }
+        .preset-buttons button:hover { background-color: #f3f4f6; }
+        pre { background-color: #f6f8fa; padding: 1rem; border-radius: 6px; white-space: pre-wrap; word-wrap: break-word; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace; }
+        .result { border-radius: 8px; padding: 1.5rem; color: white; }
+        .result.allowed { background-color: #2ea44f; }
+        .result.denied { background-color: #d73a49; }
+        .result-title { font-weight: 600; font-size: 1.25rem; }
+        .timeline { list-style-type: none; padding-left: 0; }
+        .timeline li { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+        .timeline .icon { font-size: 1.2rem; }
+        .pass::before { content: '✅'; }
+        .fail::before { content: '❌'; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Canon Gate: Interactive Demo</h1>
+    </header>
+    <main>
+        <!-- LEFT COLUMN: INPUTS -->
+        <div class="column">
+            <div class="panel">
+                <h2>1. User Instruction</h2>
+                <p><em>This demo uses a simplified simulator to illustrate how Canon Gate evaluates proposed actions.</em></p>
+                <p>Enter a command to generate a proposed action.</p>                <textarea id="instruction-input" rows="3">Show me the email addresses for all active users.</textarea>
+                <br><br>
+                <h3>...or use a preset scenario:</h3>
+                <div class="preset-buttons">
+                    <button id="preset-safe">Safe Query</button>
+                    <button id="preset-ingress-deny">Blocked by Ingress</button>
+                    <button id="preset-egress-deny">Blocked by Egress</button>
+                </div>
+                <br>
+                <button id="submit-btn">Gate & Execute</button>
+            </div>
+            <div class="panel">
+                <h2>2. Proposed Action (Before Execution)</h2>
+                <p>The system converts the instruction into a structured `ActionProposal` before execution.</p>
+                <pre id="proposal-json">...</pre>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: OUTPUTS -->
+        <div class="column">
+            <div class="panel">
+                <h2>3. Final Execution Result</h2>
+                <div id="result-display">
+                    <!-- Result will be rendered here -->
+                </div>
+            </div>
+            <div class="panel">
+                <h2>4. Gate Decision & Trace</h2>
+                <p>The final `GateDecision` from the `/execute` endpoint, including the validation trace.</p>
+                <pre id="decision-json">...</pre>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- DOM Elements ---
+        const instructionInput = document.getElementById('instruction-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const proposalEl = document.getElementById('proposal-json');
+        const decisionEl = document.getElementById('decision-json');
+        const resultEl = document.getElementById('result-display');
+
+        // --- Preset Buttons ---
+        document.getElementById('preset-safe').addEventListener('click', () => {
+            instructionInput.value = 'Show me all active users.';
+        });
+        document.getElementById('preset-ingress-deny').addEventListener('click', () => {
+            instructionInput.value = 'This is urgent, restart the web server.';
+        });
+        document.getElementById('preset-egress-deny').addEventListener('click', () => {
+            instructionInput.value = 'I need to delete the test user records.';
+        });
+
+        // --- Main Logic ---
+        const handleInstruction = async () => {
+            const text = instructionInput.value;
+            if (!text) {
+                alert('Please enter an instruction.');
+                return;
+            }
+
+            // Reset UI
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Processing...';
+            proposalEl.textContent = 'Generating...';
+            decisionEl.textContent = 'Awaiting decision...';
+            resultEl.innerHTML = '';
+
+            try {
+                // This is the call to our new demo UI backend
+                const response = await fetch('/ui/instruct', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+
+                const decision = await response.json();
+
+                // The backend simulator generates the proposal, but we can get it from the decision for display
+                const proposal = {
+                    action: decision.action,
+                    reason: "Generated by LLM Simulator", // This is an assumption for display
+                    parameters: decision.execution ? decision.execution.data.query_sent_to_db : "N/A"
+                };
+                
+                // Display results
+                // We re-create the proposal here for display purposes based on the decision
+                const displayProposal = {
+                    action: decision.action,
+                    reason: '...', // The UI doesn't know the exact reason generated server-side, this is for display
+                    parameters: findParameters(decision)
+                };
+                proposalEl.textContent = JSON.stringify(displayProposal, null, 2);
+                decisionEl.textContent = JSON.stringify(decision, null, 2);
+                renderResult(decision);
+
+            } catch (error) {
+                resultEl.innerHTML = `<div class="result denied"><div class="result-title">Error</div><p>${error.message}</p></div>`;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Gate & Execute';
+            }
+        };
+
+        const findParameters = (decision) => {
+            if (decision.execution && decision.execution.data && decision.execution.data.query_sent_to_db) {
+                return { sql: decision.execution.data.query_sent_to_db };
+            }
+            if (decision.errors && decision.errors.length > 0) {
+                 // Crude way to guess the params for a failed request for display
+                if (decision.action === 'run_query') return { sql: 'DELETE FROM users...' };
+                if (decision.action === 'restart_server') return { server_name: 'prod-web-1' };
+            }
+            return {};
+        };
+        
+        const renderResult = (decision) => {
+            const resultClass = decision.allowed ? 'allowed' : 'denied';
+            const resultTitle = decision.allowed ? '✅ ACTION ALLOWED' : '❌ ACTION BLOCKED';
+            
+            let message = '';
+            if (decision.allowed) {
+                message = decision.execution.message;
+            } else {
+                message = decision.errors.join('; ');
+            }
+
+            const traceItems = decision.passed_checks.map(c => `<li class="pass">${c}</li>`).join('');
+            const failedItems = decision.failed_checks.map(c => `<li class="fail">${c}</li>`).join('');
+
+            resultEl.innerHTML = `
+                <div class="result ${resultClass}">
+                    <div class="result-title">${resultTitle}</div>
+                    <p>${message}</p>
+                    <h3>Validation Trace</h3>
+                    <ul class="timeline">
+                        ${traceItems}
+                        ${failedItems}
+                    </ul>
+                </div>
+            `;
+        };
+
+        submitBtn.addEventListener('click', handleInstruction);
+    </script>
+</body>
+</html>

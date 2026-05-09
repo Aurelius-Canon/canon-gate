@@ -1,0 +1,11 @@
+# --- Canon Gate Policy Configuration ---
+# This file defines the validation policies for the gateway.
+
+[actions]
+# A list of all action names that the gateway is allowed to validate.
+# This is the primary security control. If an action is not in this
+# list, it will be denied.
+allowed = [
+    "run_query",
+    "generate_report",
+]

@@ -1,0 +1,1 @@
+# This file makes 'canon_gate' a Python package.
