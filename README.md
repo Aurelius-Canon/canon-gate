@@ -2,7 +2,9 @@
 
 Canon Gate is a reference implementation of a policy-enforced execution layer.
 
-It is designed to sit between systems that generate actions (including LLMs or agents) and the systems that execute them.
+It is designed to sit between systems that generate actions and the systems that execute them.
+
+Whether the source is an LLM, an autonomous agent, an automation workflow, or a human operator, Canon Gate provides a structured decision point before execution.
 
 This repository provides:
 - a working control flow
