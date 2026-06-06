@@ -101,9 +101,9 @@ def create_app(env: str | None = None) -> FastAPI:
         return run_execute_flow(proposal, ADAPTER_REGISTRY)
 
     if actual_env == "development":
-        @app.get("/demo_ui", response_class=FileResponse)
+        @app.get("/demo_ui")
         def serve_demo_ui():
-            return "static/index.html"
+            return FileResponse("static/index.html")
             
         from . import demo_ui_routes
         app.include_router(demo_ui_routes.router, prefix="/ui", tags=["demo_ui"])
