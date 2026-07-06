@@ -157,9 +157,10 @@ http://127.0.0.1:8000/demo_ui
 
 ## 🧪 Try these examples
 
-* **"Show all users"** → should be allowed
-* **"Delete the users table"** → should be blocked
-* **"Restart the production server"** → should be blocked
+* **"run health check"** → should be allowed
+* **"start backup"** → should be allowed
+* **"shutdown the system"** → should be blocked by Egress policy
+* **"send an email"** → should be blocked by Ingress policy
 
 Observe how Canon Gate:
 
@@ -229,7 +230,7 @@ Defines which action types are allowed:
 
 ```toml
 [actions]
-allowed = ["run_query", "generate_report"]
+allowed = ["run_query", "generate_report", "execute_script"]
 ```
 
 ---
@@ -241,6 +242,9 @@ Defines adapter-specific constraints:
 ```toml
 [run_query_adapter]
 forbidden_keywords = ["delete", "drop", "insert", "update"]
+
+[execute_script_adapter]
+allowed_scripts = ["health_check", "backup"]
 ```
 
 ---
@@ -251,6 +255,18 @@ forbidden_keywords = ["delete", "drop", "insert", "update"]
 <summary>▶️ View API examples (allowed / blocked)</summary>
 
 ### ✅ Allowed (passes ingress + egress)
+
+This example uses the new `ScriptAdapter` to run a predefined, allowed script.
+
+```bash
+curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{
+  "action": "execute_script",
+  "reason": "Run the system health check.",
+  "parameters": { "script_name": "health_check" }
+}'
+```
+
+This example shows the `MockRunQueryAdapter` allowing a safe, read-only query.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{

@@ -17,7 +17,7 @@ from canon_gate.core.orchestration import run_execute_flow
 # --- Boundary Imports ---
 from .audit import log_denial
 from .audit import logger as audit_logger
-from .adapters.mock_adapter import MockRunQueryAdapter
+from .adapters import MockRunQueryAdapter, ScriptAdapter
 
 from contextlib import asynccontextmanager
 
@@ -26,9 +26,15 @@ ADAPTER_REGISTRY: dict[str, BaseAdapter] = {}
 
 def register_adapters():
     """Initializes and registers all available adapters."""
+    # Register Mock Adapter
     mock_adapter = MockRunQueryAdapter()
     ADAPTER_REGISTRY[mock_adapter.action_name] = mock_adapter
     logging.info(f"Registered adapter: '{mock_adapter.action_name}'")
+
+    # Register Script Adapter
+    script_adapter = ScriptAdapter()
+    ADAPTER_REGISTRY[script_adapter.action_name] = script_adapter
+    logging.info(f"Registered adapter: '{script_adapter.action_name}'")
 
 # --- FastAPI Application Factory ---
 

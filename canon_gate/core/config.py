@@ -18,8 +18,12 @@ class PolicyConfig(BaseModel):
 class RunQueryAdapterPolicy(BaseModel):
     forbidden_keywords: Set[str] = Field(default_factory=set)
 
+class ScriptAdapterPolicy(BaseModel):
+    allowed_scripts: Set[str] = Field(default_factory=set)
+
 class AdapterPolicyConfig(BaseModel):
     run_query_adapter: RunQueryAdapterPolicy = RunQueryAdapterPolicy()
+    execute_script_adapter: ScriptAdapterPolicy = ScriptAdapterPolicy()
 
 # --- Settings Loading ---
 
@@ -59,3 +63,4 @@ ALLOWED_ACTIONS: Set[str] = _policy_config.actions.allowed
 
 # Egress Settings
 RUN_QUERY_FORBIDDEN_KEYWORDS: Set[str] = _adapter_policy_config.run_query_adapter.forbidden_keywords
+SCRIPT_ADAPTER_ALLOWED_SCRIPTS: Set[str] = _adapter_policy_config.execute_script_adapter.allowed_scripts

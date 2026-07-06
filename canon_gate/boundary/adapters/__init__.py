@@ -1,7 +1,13 @@
-# This package is the intended location for pluggable execution adapters.
-#
-# Each adapter should handle the logic for a specific type of egress, such as:
-# - A mock executor for testing.
-# - A Python function executor.
-# - An HTTP callback executor to trigger external microservices.
-# - A message queue executor (e.g., RabbitMQ, SQS) for asynchronous tasks.
+"""
+This package contains adapter implementations that are part of the boundary layer.
+
+Adapters are responsible for:
+1.  **Egress Validation:** Applying strict, deterministic checks to the parameters
+    of a proposed action before execution.
+2.  **Execution:** Interacting with external systems (e.g., databases, APIs,
+    shell commands) to carry out the approved action.
+"""
+from .mock_adapter import MockRunQueryAdapter
+from .script_adapter import ScriptAdapter
+
+__all__ = ["MockRunQueryAdapter", "ScriptAdapter"]

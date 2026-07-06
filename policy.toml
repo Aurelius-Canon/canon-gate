@@ -8,4 +8,5 @@
 allowed = [
     "run_query",
     "generate_report",
+    "execute_script",
 ]

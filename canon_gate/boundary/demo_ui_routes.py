@@ -14,34 +14,52 @@ router = APIRouter()
 def llm_simulator(text: str) -> ActionProposal:
     """
     A simple, deterministic simulator that converts natural language
-    into a structured ActionProposal.
+    into a structured ActionProposal for the new ScriptAdapter.
     """
     text_lower = text.lower()
-    
-    # Egress block scenario
-    if re.search(r"delete|remove|drop", text_lower) and "user" in text_lower:
+
+    # --- execute_script Scenarios ---
+
+    # Egress block scenario 1: Script is not in the allowlist
+    if "shutdown" in text_lower:
         return ActionProposal(
-            action="run_query",
-            reason="User asked to remove user data.",
-            parameters={"sql": f"DELETE FROM users WHERE name LIKE 'test%';"}
+            action="execute_script",
+            reason="User asked to shut down the system.",
+            parameters={"script_name": "shutdown"}
         )
-    
-    # Ingress block scenario
-    if "restart" in text_lower and "server" in text_lower:
+
+    # Egress block scenario 2: Script does not exist
+    if "sync" in text_lower and "data" in text_lower:
         return ActionProposal(
-            action="restart_server",
-            reason="User asked to restart the server.",
-            parameters={"server_name": "prod-web-1"}
+            action="execute_script",
+            reason="User asked to sync data.",
+            parameters={"script_name": "sync_data"}
         )
-        
-    # Allowed scenario
-    if "show" in text_lower and "user" in text_lower:
+
+    # Allowed scenario 1
+    if "health" in text_lower and "check" in text_lower:
         return ActionProposal(
-            action="run_query",
-            reason="User asked to see user data.",
-            parameters={"sql": "SELECT * FROM users;"}
+            action="execute_script",
+            reason="User asked for a system health check.",
+            parameters={"script_name": "health_check"}
         )
-        
+
+    # Allowed scenario 2
+    if "backup" in text_lower:
+        return ActionProposal(
+            action="execute_script",
+            reason="User asked to start a backup.",
+            parameters={"script_name": "backup"}
+        )
+
+    # --- Ingress block scenario ---
+    if "email" in text_lower:
+        return ActionProposal(
+            action="send_email",
+            reason="User asked to send an email.",
+            parameters={"to": "user@example.com", "subject": "Hello"}
+        )
+
     # Default fallback
     return ActionProposal(
         action="unknown_command",
