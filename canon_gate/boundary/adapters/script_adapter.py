@@ -4,9 +4,9 @@ import sys
 from pathlib import Path
 from typing import Any, Dict
 
-from canon_gate.core.adapters import BaseAdapter, ActionRejected
+from canon_gate.core.adapters import BaseAdapter
 from canon_gate.core.config import SCRIPT_ADAPTER_ALLOWED_SCRIPTS
-from canon_gate.core.models import ActionProposal
+from canon_gate.core.models import ActionProposal, ActionRejected
 
 # The base path to the directory where the scripts are stored
 SCRIPT_DIRECTORY = Path(__file__).parent.parent.parent.parent / "scripts"

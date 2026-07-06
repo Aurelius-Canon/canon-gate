@@ -94,9 +94,14 @@ def create_app(env: str | None = None) -> FastAPI:
     def validate_output_endpoint(proposal: ActionProposal) -> GateDecision:
         result = validate_agent_output(proposal)
         decision = GateDecision(
-            source="validate", action=result.action, allowed=result.allowed,
-            errors=result.errors, passed_checks=result.passed_checks,
-            failed_checks=result.failed_checks, execution=None,
+            source="validate",
+            action=result.action,
+            proposal=proposal,
+            allowed=result.allowed,
+            errors=result.errors,
+            passed_checks=result.passed_checks,
+            failed_checks=result.failed_checks,
+            execution=None,
         )
         if not decision.allowed:
             log_denial(decision)

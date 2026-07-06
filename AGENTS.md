@@ -26,7 +26,8 @@ The `core` and `boundary` packages facilitate this:
     -   `main.py`: The FastAPI entry point, which orchestrates the two-phase flow.
     -   `audit.py`: Structured logging.
     -   `decorator.py`: The `@protected_by_canon_gate` decorator.
-    -   `demo_ui_routes.py`: The backend for the interactive web demo. Contains the "LLM Simulator" and calls the core orchestrator.
+    -   `demo_ui_routes.py`: The backend for the interactive web demo.
+    -   `reference_proposal_generator.py`: **Reference simulator.** Converts natural language to an `ActionProposal` for demo/reference purposes.
     -   `adapters/`: Contains concrete adapter implementations.
         -   `script_adapter.py`: **The canonical demo adapter.** Executes predefined, allowlisted Python scripts from the `/scripts` directory.
         -   `mock_adapter.py`: A mock adapter used for testing that simulates running SQL queries.

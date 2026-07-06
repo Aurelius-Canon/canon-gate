@@ -46,32 +46,35 @@ def test_execute_endpoint_success(monkeypatch):
     assert response.status_code == 200
     assert data["allowed"] is True
     assert data["execution"]["status"] == "success"
+    assert data["proposal"] == proposal
 
 def test_execute_endpoint_denied_by_policy(monkeypatch):
     """
     Tests that a proposal is denied if the action is not in the policy allow list.
     """
     monkeypatch.setattr("canon_gate.core.policy.ALLOWED_ACTIONS", {"other_action"})
-    proposal = {"action": "run_query", "reason": "Test"}
+    proposal = {"action": "run_query", "reason": "Test", "parameters": {}}
     response = client.post("/execute", json=proposal)
     data = response.json()
 
     assert response.status_code == 200
     assert data["allowed"] is False
     assert "is not in the configured list" in data["errors"][0]
+    assert data["proposal"] == proposal
 
 def test_execute_endpoint_adapter_not_found(monkeypatch):
     """
     Tests denial if the action is allowed but no adapter is registered.
     """
     monkeypatch.setattr("canon_gate.core.policy.ALLOWED_ACTIONS", {"generate_report"})
-    proposal = {"action": "generate_report", "reason": "Test"}
+    proposal = {"action": "generate_report", "reason": "Test", "parameters": {}}
     response = client.post("/execute", json=proposal)
     data = response.json()
 
     assert response.status_code == 200
     assert data["allowed"] is False
     assert "No execution adapter registered" in data["errors"][0]
+    assert data["proposal"] == proposal
 
 def test_execute_endpoint_blocked_by_egress_validation(monkeypatch):
     """
@@ -88,8 +91,9 @@ def test_execute_endpoint_blocked_by_egress_validation(monkeypatch):
 
     assert response.status_code == 200
     assert data["allowed"] is False
-    assert "Egress validation failed" in data["errors"][0]
+    assert "Adapter rejected action" in data["errors"][0]
     assert "forbidden keyword: 'drop'" in data["errors"][0]
+    assert data["proposal"] == proposal
 
 
 # --- Tests for /ui/instruct endpoint (New ScriptAdapter flow) ---
@@ -106,6 +110,8 @@ def test_instruct_endpoint_allowed_script():
     assert data["action"] == "execute_script"
     assert data["execution"]["status"] == "succeeded"
     assert "OK: System is healthy" in data["execution"]["message"]
+    assert data["proposal"]["action"] == "execute_script"
+    assert data["proposal"]["parameters"]["script_name"] == "health_check"
 
 def test_instruct_endpoint_egress_denied_script():
     """
@@ -119,8 +125,9 @@ def test_instruct_endpoint_egress_denied_script():
     assert data["allowed"] is False
     assert data["action"] == "execute_script"
     assert data["execution"] is None # Execution is not attempted on Egress failure
-    assert "Egress validation failed" in data["errors"][0]
+    assert "Adapter rejected action" in data["errors"][0]
     assert "'shutdown' is not in the list of allowed scripts" in data["errors"][0]
+    assert data["proposal"]["parameters"]["script_name"] == "shutdown"
 
 def test_instruct_endpoint_ingress_denied_action():
     """
@@ -135,3 +142,4 @@ def test_instruct_endpoint_ingress_denied_action():
     assert data["action"] == "send_email"
     assert data["execution"] is None # Execution is not attempted
     assert "is not in the configured list of allowed actions" in data["errors"][0]
+    assert data["proposal"]["action"] == "send_email"

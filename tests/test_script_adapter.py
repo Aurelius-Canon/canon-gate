@@ -1,8 +1,7 @@
 # tests/test_script_adapter.py
 import pytest
 from canon_gate.boundary.adapters.script_adapter import ScriptAdapter
-from canon_gate.core.models import ActionProposal
-from canon_gate.core.adapters import ActionRejected
+from canon_gate.core.models import ActionProposal, ActionRejected
 
 @pytest.fixture
 def script_adapter():

@@ -6,14 +6,6 @@ if TYPE_CHECKING:
     from .models import ActionProposal
 
 
-class ActionRejected(Exception):
-    """
-    Custom exception raised by an adapter when it rejects an action
-    during Egress validation.
-    """
-    pass
-
-
 class BaseAdapter(ABC):
     """
     The abstract base class for all execution adapters.
