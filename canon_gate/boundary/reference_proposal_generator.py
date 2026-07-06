@@ -14,7 +14,7 @@ def generate_reference_proposal(text: str) -> ActionProposal:
     # --- execute_script Scenarios ---
 
     # Egress block scenario 1: Script is not in the allowlist
-    if "shutdown" in text_lower:
+    if "shutdown" in text_lower or "shut down" in text_lower:
         return ActionProposal(
             action="execute_script",
             reason="User asked to shut down the system.",

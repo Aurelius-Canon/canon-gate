@@ -118,7 +118,7 @@ def test_instruct_endpoint_egress_denied_script():
     Tests that a script not in the Egress allowlist is blocked.
     The 'shutdown' script is intentionally not in adapter_policy.toml.
     """
-    response = client.post("/ui/instruct", json={"text": "shutdown the system"})
+    response = client.post("/ui/instruct", json={"text": "shut down the system"})
     data = response.json()
 
     assert response.status_code == 200
