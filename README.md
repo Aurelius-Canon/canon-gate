@@ -171,6 +171,80 @@ Observe how Canon Gate:
 
 ---
 
+# 🔌 Extending Canon Gate: Writing a Custom Adapter
+
+Canon Gate is designed to be easily extended with your own tools. To connect Canon Gate to a real-world external system, you simply write a custom **Adapter** that inherits from `BaseAdapter`.
+
+For example, let's create a custom billing adapter that integrates with a payment gateway (like Stripe) to safely govern automated customer refunds.
+
+### 1. Write Your Custom Adapter
+
+Create a new file in `canon_gate/boundary/adapters/my_billing_adapter.py`:
+
+```python
+from canon_gate.core.adapters import BaseAdapter
+from canon_gate.core.models import ActionProposal, ActionRejected
+
+class MyBillingAdapter(BaseAdapter):
+    """
+    Safely governs customer refunds before communicating with your billing API.
+    """
+    action_name = "refund_customer"
+
+    def execute(self, proposal: ActionProposal) -> dict:
+        amount = proposal.parameters.get("amount")
+        customer_id = proposal.parameters.get("customer_id")
+
+        if not amount or not customer_id:
+            raise ActionRejected("Egress Blocked: Missing required parameters 'amount' or 'customer_id'.")
+
+        # 1. Egress Policy Check (Parameters)
+        if amount > 1000:
+            raise ActionRejected(
+                f"Egress Blocked: Refund of ${amount} exceeds automated safety limit ($1000)."
+            )
+
+        # 2. Execution (Real-World Integration with Stripe SDK)
+        # stripe.Refund.create(charge=...)
+        return {
+            "status": "succeeded",
+            "message": f"Successfully refunded ${amount} to customer {customer_id}."
+        }
+```
+
+### 2. Register the Adapter
+
+Open `canon_gate/boundary/main.py` and register your adapter inside the `register_adapters()` function:
+
+```python
+from .adapters.my_billing_adapter import MyBillingAdapter
+
+def register_adapters():
+    # ... (existing adapters)
+
+    billing_adapter = MyBillingAdapter()
+    ADAPTER_REGISTRY[billing_adapter.action_name] = billing_adapter
+```
+
+### 3. Send the Gated Request
+
+Your application can now submit a structured JSON `ActionProposal` payload to the `/execute` endpoint to safely run this transaction under policy enforcement:
+
+```bash
+curl -X POST http://127.0.0.1:8000/execute \
+     -H "Content-Type: application/json" \
+     -d '{
+       "action": "refund_customer",
+       "reason": "Customer was double-charged on invoice 9918",
+       "parameters": {
+         "customer_id": "cust_123",
+         "amount": 50.00
+       }
+     }'
+```
+
+---
+
 # 🎯 What the Demo Demonstrates
 
 The interactive demo shows the full Canon Gate decision flow:
