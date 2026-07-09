@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .policy import validate_agent_output
-from .models import ActionProposal, GateDecision, ExecutionResult
+from .models import ActionProposal, GateDecision, ExecutionResult, ActionRejected
 
 if TYPE_CHECKING:
     from .adapters import BaseAdapter
@@ -35,6 +35,7 @@ def run_execute_flow(
         return GateDecision(
             source=source,
             action=validation_result.action,
+            proposal=proposal,
             allowed=False,
             errors=validation_result.errors,
             passed_checks=validation_result.passed_checks,
@@ -49,6 +50,7 @@ def run_execute_flow(
         return GateDecision(
             source=source,
             action=proposal.action,
+            proposal=proposal,
             allowed=False,
             errors=[error],
             passed_checks=validation_result.passed_checks,
@@ -67,21 +69,36 @@ def run_execute_flow(
         return GateDecision(
             source=source,
             action=proposal.action,
+            proposal=proposal,
             allowed=True,
             errors=[],
             passed_checks=validation_result.passed_checks + ["adapter_found"],
             failed_checks=[],
             execution=execution_result,
         )
+    except ActionRejected as e:
+        # Egress validation within the adapter raised a specific rejection.
+        error = f"Adapter rejected action '{proposal.action}': {e}"
+        return GateDecision(
+            source=source,
+            action=proposal.action,
+            proposal=proposal,
+            allowed=False,
+            errors=[error],
+            passed_checks=validation_result.passed_checks,
+            failed_checks=["adapter_egress_validation"],
+            execution=None,
+        )
     except Exception as e:
-        # Egress validation within the adapter raised an error.
+        # A generic, unexpected error occurred during execution.
         error = f"Adapter execution failed for action '{proposal.action}': {e}"
         return GateDecision(
             source=source,
             action=proposal.action,
+            proposal=proposal,
             allowed=False,
             errors=[error],
             passed_checks=validation_result.passed_checks,
-            failed_checks=["adapter_executed_successfully"],
+            failed_checks=["adapter_execution"],
             execution=None,
         )

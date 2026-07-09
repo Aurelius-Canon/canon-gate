@@ -7,6 +7,14 @@ import uuid
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 
+class ActionRejected(Exception):
+    """
+    Custom exception raised by an adapter when it rejects an action
+    during Egress validation.
+    """
+    pass
+
+
 class ExecutionResult(BaseModel):
     status: str = Field(..., description="Execution status (e.g. success, error)")
     message: str = Field(..., description="Human-readable execution message")
@@ -18,6 +26,7 @@ class GateDecision(BaseModel):
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     source: str = Field(..., description="Source of the decision (e.g., 'validate', 'execute')")
     action: Optional[str] = Field(default=None, description="The type of action being decided upon")
+    proposal: Optional[ActionProposal] = Field(default=None, description="The original proposal that was evaluated")
     
     allowed: bool = Field(..., description="Whether the action is allowed")
     errors: List[str] = Field(default_factory=list, description="Validation or policy errors")

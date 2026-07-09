@@ -17,3 +17,12 @@ forbidden_keywords = [
     "alter",
     "truncate",
 ]
+
+[execute_script_adapter]
+# An allowlist of script names that the 'execute_script' adapter is
+# permitted to execute. If a script is not in this list, it will be
+# denied at the Egress gate.
+allowed_scripts = [
+    "health_check",
+    "backup",
+]

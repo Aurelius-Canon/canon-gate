@@ -17,7 +17,7 @@ from canon_gate.core.orchestration import run_execute_flow
 # --- Boundary Imports ---
 from .audit import log_denial
 from .audit import logger as audit_logger
-from .adapters.mock_adapter import MockRunQueryAdapter
+from .adapters import MockRunQueryAdapter, ScriptAdapter
 
 from contextlib import asynccontextmanager
 
@@ -26,9 +26,15 @@ ADAPTER_REGISTRY: dict[str, BaseAdapter] = {}
 
 def register_adapters():
     """Initializes and registers all available adapters."""
+    # Register Mock Adapter
     mock_adapter = MockRunQueryAdapter()
     ADAPTER_REGISTRY[mock_adapter.action_name] = mock_adapter
     logging.info(f"Registered adapter: '{mock_adapter.action_name}'")
+
+    # Register Script Adapter
+    script_adapter = ScriptAdapter()
+    ADAPTER_REGISTRY[script_adapter.action_name] = script_adapter
+    logging.info(f"Registered adapter: '{script_adapter.action_name}'")
 
 # --- FastAPI Application Factory ---
 
@@ -88,9 +94,14 @@ def create_app(env: str | None = None) -> FastAPI:
     def validate_output_endpoint(proposal: ActionProposal) -> GateDecision:
         result = validate_agent_output(proposal)
         decision = GateDecision(
-            source="validate", action=result.action, allowed=result.allowed,
-            errors=result.errors, passed_checks=result.passed_checks,
-            failed_checks=result.failed_checks, execution=None,
+            source="validate",
+            action=result.action,
+            proposal=proposal,
+            allowed=result.allowed,
+            errors=result.errors,
+            passed_checks=result.passed_checks,
+            failed_checks=result.failed_checks,
+            execution=None,
         )
         if not decision.allowed:
             log_denial(decision)
