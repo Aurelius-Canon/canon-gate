@@ -4,45 +4,69 @@ import sys
 from pathlib import Path
 from typing import Any, Dict
 
+from pydantic import BaseModel, Field, ValidationError
+
 from canon_gate.core.adapters import BaseAdapter
 from canon_gate.core.config import SCRIPT_ADAPTER_ALLOWED_SCRIPTS
-from canon_gate.core.models import ActionProposal, ActionRejected
+from canon_gate.core.models import (
+    ActionProposal,
+    ActionRejected,
+    AdapterAction,
+    AdapterManifest,
+)
 
 # The base path to the directory where the scripts are stored
 SCRIPT_DIRECTORY = Path(__file__).parent.parent.parent.parent / "scripts"
 
 
+# 1. Define the parameter schema for the adapter's action
+class ScriptAdapterParameters(BaseModel):
+    script_name: str = Field(
+        ..., description="The name of the script to execute (without the .py extension)."
+    )
+
+
 class ScriptAdapter(BaseAdapter):
     """
-    An adapter for executing predefined python scripts.
+    An adapter for executing predefined python scripts from the /scripts directory.
     """
 
-    action_name = "execute_script"
+    # 2. Implement get_manifest to make the adapter self-describing
+    def get_manifest(self) -> AdapterManifest:
+        """Returns the manifest describing the adapter's capabilities."""
+        return AdapterManifest(
+            adapter_name="execute_script_adapter",
+            actions=[
+                AdapterAction.from_pydantic_model(
+                    name="execute_script",
+                    description="Executes a predefined system script.",
+                    model=ScriptAdapterParameters,
+                )
+            ],
+        )
 
+    # 3. Refactor execute to use the parameter schema
     def execute(self, proposal: ActionProposal) -> Dict[str, Any]:
         """
         Executes a script after performing Egress validation.
         """
-        script_name = proposal.parameters.get("script_name")
-
-        # Egress Validation: Parameter check
-        if not script_name:
-            raise ActionRejected(
-                "Egress validation failed: 'script_name' parameter is missing."
-            )
+        try:
+            params = ScriptAdapterParameters.model_validate(proposal.parameters)
+        except ValidationError as e:
+            raise ActionRejected(f"Egress validation failed: Invalid parameters: {e}")
 
         # Egress Validation: Policy check
-        if script_name not in SCRIPT_ADAPTER_ALLOWED_SCRIPTS:
+        if params.script_name not in SCRIPT_ADAPTER_ALLOWED_SCRIPTS:
             raise ActionRejected(
-                f"Egress validation failed: Script '{script_name}' is not in the list of allowed scripts."
+                f"Egress validation failed: Script '{params.script_name}' is not in the list of allowed scripts."
             )
 
-        script_path = SCRIPT_DIRECTORY / f"{script_name}.py"
+        script_path = SCRIPT_DIRECTORY / f"{params.script_name}.py"
 
         # Egress Validation: Existence check
         if not script_path.exists():
             raise ActionRejected(
-                f"Egress validation failed: Script '{script_name}.py' not found at '{script_path}'."
+                f"Egress validation failed: Script '{params.script_name}.py' not found at '{script_path}'."
             )
 
         try:

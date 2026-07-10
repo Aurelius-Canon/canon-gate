@@ -2,10 +2,12 @@
 
 - **Goal:** Policy-enforced control layer for LLM-generated actions.
 - **Core Architecture:** Two-Phase "Strong Middle" (Ingress/Egress).
+  - Runtime Discovery (`/manifest`) is a separate, non-validation capability.
   - Details are in `AGENTS.md`.
 
 ## Key Resources Map
 
+- **`GET /manifest`**: Read-only endpoint for runtime discovery of the policy surface.
 - **`canon_gate/core/`**: Pure, isolated validation engine.
 - **`canon_gate/boundary/`**: API and interaction layer.
 - **`policy.toml`**: Ingress Policy (defines allowed actions).

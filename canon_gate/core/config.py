@@ -30,7 +30,8 @@ class AdapterPolicyConfig(BaseModel):
 # Load Ingress Policy (policy.toml)
 _policy_config = PolicyConfig()
 try:
-    policy_data = toml.load("policy.toml")
+    with open("policy.toml", "r") as f:
+        policy_data = toml.load(f)
     _policy_config = PolicyConfig.model_validate(policy_data)
 except FileNotFoundError:
     logging.warning(
@@ -45,7 +46,8 @@ except Exception as e:
 # Load Egress Policy (adapter_policy.toml)
 _adapter_policy_config = AdapterPolicyConfig()
 try:
-    adapter_policy_data = toml.load("adapter_policy.toml")
+    with open("adapter_policy.toml", "r") as f:
+        adapter_policy_data = toml.load(f)
     _adapter_policy_config = AdapterPolicyConfig.model_validate(adapter_policy_data)
 except FileNotFoundError:
     # This is not a critical error, it just means adapters won't have egress policies.

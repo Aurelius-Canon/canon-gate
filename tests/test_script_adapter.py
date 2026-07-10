@@ -62,9 +62,10 @@ def test_execute_missing_parameter_fails(script_adapter):
 
     with pytest.raises(ActionRejected) as excinfo:
         script_adapter.execute(proposal)
-    
+
     assert "Egress validation failed" in str(excinfo.value)
-    assert "'script_name' parameter is missing" in str(excinfo.value)
+    # Check for the Pydantic validation error message
+    assert "Field required" in str(excinfo.value)
 
 def test_execute_nonexistent_script_file_fails(script_adapter, monkeypatch):
     """

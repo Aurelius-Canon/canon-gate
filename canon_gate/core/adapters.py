@@ -1,9 +1,9 @@
 from __future__ import annotations
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Dict, Any
+from typing import TYPE_CHECKING, Any, Dict
 
 if TYPE_CHECKING:
-    from .models import ActionProposal
+    from .models import ActionProposal, AdapterManifest
 
 
 class BaseAdapter(ABC):
@@ -11,9 +11,17 @@ class BaseAdapter(ABC):
     The abstract base class for all execution adapters.
 
     Each adapter is responsible for handling the execution logic for a single,
-    specific action type.
+    specific action type. It is also responsible for describing its own
+    capabilities for runtime discovery via a manifest.
     """
-    action_name: str
+
+    @abstractmethod
+    def get_manifest(self) -> "AdapterManifest":
+        """
+        Returns a manifest describing the adapter's capabilities, including
+        the actions it supports and their parameter schemas.
+        """
+        pass
 
     @abstractmethod
     def execute(self, proposal: "ActionProposal") -> Dict[str, Any]:

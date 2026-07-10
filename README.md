@@ -28,39 +28,34 @@ Canon Gate evaluates structured ActionProposals before execution occurs.
 
 Rather than allowing an upstream system to directly invoke tools or services, Canon Gate introduces a deterministic policy layer between intent and execution.
 
-The execution flow is:
+The recommended agent interaction flow is:
 
 ```text
-Application / Agent
+      Agent
+        │
+        ▼
+1. GET /manifest (Runtime Discovery)
         │
         ▼
 ActionProposal
         │
         ▼
-Canon Gate
+2. POST /execute (Runtime Enforcement)
         │
-   Ingress Policy
+        ├─ Ingress Policy
         │
-        ▼
-Adapter Selected
+        ├─ Egress Policy
         │
-   Egress Policy
-        │
-        ▼
-Adapter Executes
-        │
-        ▼
-Execution Result
-        │
-        ▼
-Canon Gate
+        └─ Adapter Execution
         │
         ▼
 GateDecision
         │
         ▼
-Application
+      Agent
 ```
+
+This flow separates discovery from enforcement. The agent first discovers the rules of engagement, then submits an action for validation and execution.
 
 Canon Gate owns policy evaluation.
 
@@ -256,6 +251,97 @@ Observe how Canon Gate:
 - evaluates policy at both Ingress and Egress
 - authorizes execution before any downstream action occurs
 - records the complete interaction in a GateDecision
+
+---
+
+## 🧭 Runtime Discovery: The `/manifest` Endpoint
+
+While the demo uses a hardcoded proposal generator, a real-world autonomous agent needs a way to discover what actions are possible. Canon Gate exposes a `GET /manifest` endpoint for this purpose.
+
+This read-only endpoint returns a machine-readable JSON object describing all actions currently permitted by policy, including their parameters, descriptions, and constraints.
+
+The recommended runtime flow for an intelligent agent is:
+
+```text
+      Agent
+        │
+        ▼
+1. GET /manifest
+        │
+        ▼
+Runtime constructs
+a prompt from the
+manifest's tool list
+        │
+        ▼
+       LLM
+        │
+(reasons over tools)
+        │
+        ▼
+ ActionProposal
+        │
+        ▼
+2. POST /execute
+        │
+        ▼
+    Canon Gate
+        │
+  (governs action)
+        │
+        ▼
+   GateDecision
+```
+
+This allows the agent to dynamically adapt to Canon Gate's policy surface without any prior knowledge.
+
+### Example Manifest Response
+
+A request to `GET /manifest` will return a JSON object similar to this:
+
+```json
+{
+  "name": "Canon Gate Policy Manifest",
+  "version": "1.0.0",
+  "description": "Provides a discoverable, machine-readable overview...",
+  "actions": [
+    {
+      "action": "execute_script",
+      "description": "Executes a predefined system script.",
+      "adapter": "execute_script_adapter",
+      "parameters": [
+        {
+          "name": "script_name",
+          "description": "The name of the script to execute (without the .py extension).",
+          "type": "string",
+          "required": true,
+          "allowed_values": [ "backup", "health_check" ]
+        }
+      ],
+      "constraints": [
+        "The 'script_name' parameter must be one of the following allowed scripts: ['backup', 'health_check']"
+      ]
+    },
+    {
+      "action": "run_query",
+      "description": "Runs a read-only SQL query against a mock database.",
+      "adapter": "run_query_adapter",
+      "parameters": [
+        {
+          "name": "query",
+          "description": "The read-only SQL query to execute.",
+          "type": "string",
+          "required": true,
+          "allowed_values": null
+        }
+      ],
+      "constraints": [
+        "The 'query' parameter must not contain forbidden keywords: ['alter', 'delete', 'drop', ...]"
+      ]
+    }
+  ]
+}
+```
 
 ---
 
@@ -500,14 +586,14 @@ curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -
 
 ---
 
-### 🧠 Two-Phase Validation
+### 🧠 Two-Phase Runtime Enforcement
 
-Canon Gate applies policy in two distinct stages:
+Canon Gate applies policy in two distinct stages during the `POST /execute` flow:
 
 - **Ingress** — Should this type of action be permitted to proceed?
 - **Egress** — Given that the action is permitted, are the specific execution parameters allowed?
 
-Separating these responsibilities allows Canon Gate to independently govern intent and execution.
+Separating these responsibilities allows Canon Gate to independently govern intent and execution. This two-phase validation is distinct from the `GET /manifest` discovery step, which happens before any enforcement occurs.
 
 ---
 

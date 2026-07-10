@@ -1,44 +1,58 @@
-import os
-import json
 import logging
+import os
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Annotated, Dict
+import json
 
-from fastapi import FastAPI, Request, status
+from fastapi import Depends, FastAPI, Request, status
+
 from fastapi.responses import JSONResponse, FileResponse
 
 # --- Core Imports ---
 from canon_gate.core.sanitize import SanitizeRequest, sanitize_text
 from canon_gate.core.policy import validate_agent_output
-from canon_gate.core.models import ActionProposal, GateDecision
+from canon_gate.core.models import ActionProposal, GateDecision, Manifest
 from canon_gate.core.adapters import BaseAdapter
 from canon_gate.core.orchestration import run_execute_flow
+from canon_gate.core.manifest_generator import generate_manifest
 
 # --- Boundary Imports ---
 from .audit import log_denial
 from .audit import logger as audit_logger
+
 from .adapters import MockRunQueryAdapter, ScriptAdapter
 
 from contextlib import asynccontextmanager
 
 # --- Adapter Registry (Boundary-level concern) ---
-ADAPTER_REGISTRY: dict[str, BaseAdapter] = {}
 
-def register_adapters():
+def register_adapters() -> Dict[str, BaseAdapter]:
     """Initializes and registers all available adapters."""
-    # Register Mock Adapter
-    mock_adapter = MockRunQueryAdapter()
-    ADAPTER_REGISTRY[mock_adapter.action_name] = mock_adapter
-    logging.info(f"Registered adapter: '{mock_adapter.action_name}'")
+    registry = {}
+    adapters_to_register = [MockRunQueryAdapter(), ScriptAdapter()]
 
-    # Register Script Adapter
-    script_adapter = ScriptAdapter()
-    ADAPTER_REGISTRY[script_adapter.action_name] = script_adapter
-    logging.info(f"Registered adapter: '{script_adapter.action_name}'")
+    for adapter in adapters_to_register:
+        manifest = adapter.get_manifest()
+        for action in manifest.actions:
+            if action.name in registry:
+                logging.warning(
+                    f"Action '{action.name}' is already registered. Overwriting with adapter '{manifest.adapter_name}'."
+                )
+            registry[action.name] = adapter
+            logging.info(
+                f"Registered action '{action.name}' to adapter '{manifest.adapter_name}'"
+            )
+    return registry
 
 # --- FastAPI Application Factory ---
 
 _VERSION = "unknown"
+
+def get_adapter_registry(request: Request) -> Dict[str, BaseAdapter]:
+    """Dependency to get the adapter registry from the app state."""
+    return request.app.state.adapter_registry
 
 def create_app(env: str | None = None) -> FastAPI:
     global _VERSION
@@ -55,9 +69,9 @@ def create_app(env: str | None = None) -> FastAPI:
         
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        # The TestClient does not run the lifespan handler by default.
-        # We register adapters here for the live server, but tests need to handle it.
-        register_adapters()
+        # Create the adapter registry on startup and store it in the app state
+        app.state.adapter_registry = register_adapters()
+        
         environment = os.getenv("CANON_GATE_ENV", "production")
         startup_log_data = {
             "event": "service_startup",
@@ -82,13 +96,23 @@ def create_app(env: str | None = None) -> FastAPI:
     def root() -> dict:
         endpoints = {
             "message": "Canon Gate Framework operational.",
-            "endpoints": ["/sanitize", "/validate_output", "/execute"],
+            "endpoints": ["/sanitize", "/validate_output", "/execute", "/manifest"],
         }
         if actual_env == "development":
             endpoints["message"] = "Canon Gate Framework running (Development Mode)"
             endpoints["demo_endpoints"] = ["/ui/instruct"]
             endpoints["interactive_demo"] = "/demo_ui"
         return endpoints
+
+    @app.get("/manifest", response_model=Manifest, tags=["Runtime Discovery"])
+    def get_manifest(
+        adapter_registry: Annotated[Dict, Depends(get_adapter_registry)]
+    ) -> Manifest:
+        """
+        Provides a discoverable, machine-readable overview of the actions
+        and parameters governed by this Canon Gate instance.
+        """
+        return generate_manifest(adapter_registry)
     
     @app.post("/validate_output", response_model=GateDecision)
     def validate_output_endpoint(proposal: ActionProposal) -> GateDecision:
@@ -108,8 +132,11 @@ def create_app(env: str | None = None) -> FastAPI:
         return decision
 
     @app.post("/execute", response_model=GateDecision)
-    def execute_endpoint(proposal: ActionProposal) -> GateDecision:
-        return run_execute_flow(proposal, ADAPTER_REGISTRY)
+    def execute_endpoint(
+        proposal: ActionProposal,
+        adapter_registry: Annotated[Dict, Depends(get_adapter_registry)],
+    ) -> GateDecision:
+        return run_execute_flow(proposal, adapter_registry)
 
     if actual_env == "development":
         @app.get("/demo_ui")
