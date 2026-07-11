@@ -785,6 +785,16 @@ By separating these responsibilities, Canon Gate provides a deterministic policy
 
 ---
 
+## Design Principles
+
+Canon Gate deterministically governs structured intent and delegates approved actions to adapter-owned execution. Downstream systems remain responsible for their own execution semantics and behavior.
+
+* **Canon Gate owns policy evaluation.**
+* **Adapters own downstream execution.**
+* **External systems own execution semantics and side effects.**
+
+---
+
 # 🧱 Architecture
 
 ```text
