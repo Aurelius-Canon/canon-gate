@@ -69,9 +69,70 @@ Do **NOT** use global mutable registries to register or access adapters. Canon G
 
 In test suites (`tests/`), use a `pytest` fixture with the `TestClient` context manager. This ensures the app's `lifespan` handler runs and populates the registry correctly for every test run.
 
-## 5. LLM Integration Guide
+## 5. The Runtime Host and Protocol
 
-When prompting an LLM to use Canon Gate, feed it the output of `GET /manifest`. Instruct the LLM to choose the appropriate action and respond with a JSON object that strictly adheres to the generic `ActionProposal` schema and the parameter schemas detailed in the manifest.
+To demonstrate Canon Gate governing a live LLM agent in production without coupling the gateway to any specific AI framework, the repository introduces the concept of an external **Runtime Host** (implemented as `runtime_host.py`).
+
+The Runtime Host acts as a completely independent client. It coordinates the execution lifecycle by acting as an orchestrator, translating natural language objectives into structured actions through a strict protocol.
+
+### 5.1 Division of Responsibilities
+
+-   **The Runtime Host Owns**:
+    -   **Runtime Discovery**: Querying the `/manifest` endpoint to fetch the policy surface.
+    -   **Host Context Construction**: Composing the system instructions, tools, and objective into a structured text context.
+    -   **Reasoning Invocation**: Communicating with the external reasoning engine (such as the Gemini CLI).
+    -   **ActionProposal Validation**: Structurally validating that the LLM's raw output matches the `ActionProposal` schema.
+    -   **Submission & Presentation**: Submitting the proposal to the `/execute` endpoint and rendering the final `GateDecision` to the user.
+
+-   **Canon Gate Owns**:
+    -   **Runtime Enforcement**: Two-phase, deterministic validation (Ingress and Egress) of incoming `ActionProposal` payloads.
+    -   **Execution Authorization**: Determining if a proposed action is allowed.
+    -   **Adapter Execution**: Running the approved action via a registered adapter.
+    -   **GateDecision Generation**: Assembling the final, immutable audit receipt.
+
+### 5.2 The Runtime Protocol
+
+The complete end-to-end protocol coordinated by the Runtime Host is as follows:
+
+```text
+Human Objective
+       │
+       ▼
+Runtime Host: GET /manifest (Runtime Discovery)
+       │
+       ▼
+Runtime Host: Host Context Construction (dynamic tools + constraints)
+       │
+       ▼
+Reasoning Engine (Gemini CLI)
+       │
+       ▼
+Runtime Host: ActionProposal Validation (structural check of raw JSON)
+       │
+       ▼
+Runtime Host: POST /execute (Runtime Enforcement Submission)
+       │
+       ▼
+Canon Gate: Ingress Validation (policy.toml)
+       │
+       ▼
+Canon Gate: Egress Validation (adapter_policy.toml)
+       │
+       ▼
+Canon Gate: Adapter Execution (script_adapter / mock_adapter)
+       │
+       ▼
+Canon Gate: GateDecision Generation (immutable receipt)
+       │
+       ▼
+Runtime Host: GateDecision Presentation (stdout rendering)
+```
+
+By following this protocol, the Runtime Host adapts itself to Canon Gate's published execution contract. Canon Gate remains completely unaware of LLMs, prompt engineering, or agent reasoning patterns.
+
+### 5.3 Reasoning Engine Prompting Guidelines
+
+When constructing host contexts for a reasoning engine, use the following system instructions as a base. They must instruct the LLM to choose an action from the discovered manifest and return ONLY a valid JSON object matching the `ActionProposal` schema.
 
 ---
 *You must return only a single, valid JSON object matching the ActionProposal schema. Your response must contain ONLY the JSON block, with no conversational preamble or markdown packaging:*
@@ -86,6 +147,7 @@ When prompting an LLM to use Canon Gate, feed it the output of `GET /manifest`. 
 }
 ```
 ---
+
 
 ## 6. How to Run
 

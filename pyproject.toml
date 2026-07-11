@@ -10,6 +10,7 @@ dependencies = [
     "uvicorn[standard]",
     "pydantic",
     "toml",
+    "requests",
 ]
 
 [project.optional-dependencies]

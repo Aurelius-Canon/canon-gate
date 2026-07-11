@@ -254,48 +254,58 @@ Observe how Canon Gate:
 
 ---
 
-## 🧭 Runtime Discovery: The `/manifest` Endpoint
+## 🧭 Runtime Discovery & The Runtime Host
 
-While the demo uses a hardcoded proposal generator, a real-world autonomous agent needs a way to discover what actions are possible. Canon Gate exposes a `GET /manifest` endpoint for this purpose.
+While Canon Gate serves as a deterministic policy authority, production environments often involve intelligent or autonomous agents (such as LLM runtimes) that need to dynamically adapt to the available policy.
 
-This read-only endpoint returns a machine-readable JSON object describing all actions currently permitted by policy, including their parameters, descriptions, and constraints.
+To demonstrate this interaction cleanly and safely without coupling Canon Gate to any specific LLM, the framework introduces the concept of an external, independent **Runtime Host** (implemented as `runtime_host.py`).
 
-The recommended runtime flow for an intelligent agent is:
+The **Runtime Host** is responsible for coordinating the execution lifecycle. It interacts with the reasoning engine (such as Gemini), constructs context dynamically, and validates the output structure before submitting it to Canon Gate.
+
+### The Runtime Protocol
+
+The complete end-to-end loop coordinated by the Runtime Host is governed by the following protocol:
 
 ```text
-      Agent
-        │
-        ▼
-1. GET /manifest
-        │
-        ▼
-Runtime constructs
-a prompt from the
-manifest's tool list
-        │
-        ▼
-       LLM
-        │
-(reasons over tools)
-        │
-        ▼
- ActionProposal
-        │
-        ▼
-2. POST /execute
-        │
-        ▼
-    Canon Gate
-        │
-  (governs action)
-        │
-        ▼
-   GateDecision
+      Agent / Human Objective
+                │
+                ▼
+1. GET /manifest (Runtime Discovery)
+                │
+                ▼
+   Runtime Host constructs context
+   from tool list & dynamic constraints
+                │
+                ▼
+   Reasoning Engine (LLM reasons over tools)
+                │
+                ▼
+   Runtime Host validates raw output
+   structurally against ActionProposal
+                │
+                ▼
+2. POST /execute (Runtime Enforcement)
+                │
+                ├─ Ingress Policy (policy.toml)
+                │
+                ├─ Egress Policy (adapter_policy.toml)
+                │
+                └─ Adapter Execution
+                │
+                ▼
+   GateDecision (immutable receipt)
+                │
+                ▼
+    Runtime Host renders result
 ```
 
-This allows the agent to dynamically adapt to Canon Gate's policy surface without any prior knowledge.
+This strict division of labor guarantees that:
+-   **The Runtime Host** owns discovery, runtime context construction, and communication with the reasoning engine, proposal submission, and presentation of the resulting GateDecision.
+-   **Canon Gate** remains a pure, LLM-independent security gate focused solely on deterministic governance and adapter-owned execution.
 
 ### Example Manifest Response
+
+A request to `GET /manifest` allows the Runtime Host to dynamically discover the current contract:
 
 A request to `GET /manifest` will return a JSON object similar to this:
 
