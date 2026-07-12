@@ -23,6 +23,7 @@ from .audit import log_denial
 from .audit import logger as audit_logger
 
 from .adapters import MockRunQueryAdapter, ScriptAdapter
+from operator_console.main import router as console_router
 
 from contextlib import asynccontextmanager
 
@@ -71,6 +72,7 @@ def create_app(env: str | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         # Create the adapter registry on startup and store it in the app state
         app.state.adapter_registry = register_adapters()
+        app.state.operator_sessions = []
         
         environment = os.getenv("CANON_GATE_ENV", "production")
         startup_log_data = {
@@ -84,6 +86,7 @@ def create_app(env: str | None = None) -> FastAPI:
         yield
 
     app = FastAPI(title="Canon Gate Framework", version=_VERSION, lifespan=lifespan)
+    app.include_router(console_router)
     actual_env = env or os.getenv("CANON_GATE_ENV", "production")
 
     @app.exception_handler(Exception)
@@ -102,7 +105,13 @@ def create_app(env: str | None = None) -> FastAPI:
             endpoints["message"] = "Canon Gate Framework running (Development Mode)"
             endpoints["demo_endpoints"] = ["/ui/instruct"]
             endpoints["interactive_demo"] = "/demo_ui"
+            endpoints["operator_console"] = "/console"
         return endpoints
+
+    @app.get("/console", response_class=FileResponse)
+    def serve_console():
+        """Serves the Operator Console main page."""
+        return "operator_console/static/console.html"
 
     @app.get("/manifest", response_model=Manifest, tags=["Runtime Discovery"])
     def get_manifest(

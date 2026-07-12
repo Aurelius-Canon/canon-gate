@@ -238,6 +238,18 @@ http://127.0.0.1:8000/demo_ui
 
 ---
 
+## 🔭 Operator Console
+
+Navigate to the Operator Console to see a live-updating view of Runtime Protocol sessions:
+
+```
+http://127.0.0.1:8000/console
+```
+
+The Operator Console is the reference operational workspace for interacting with Runtime Hosts and Canon Gate deployments. It provides observability of Runtime Protocol execution and serves as the foundation for future operational capabilities such as runtime management, configuration, policy inspection, and protocol visualization.
+
+---
+
 ## 🧪 Try these examples
 
 * **"Create a project summary"** → should be allowed and generate a summary file.

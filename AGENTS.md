@@ -21,30 +21,31 @@ The `core` and `boundary` packages facilitate this:
 
 ## 2. Key Files & Their Locations
 
--   **`canon_gate/core/`**:
-    -   `models.py`: Defines the data contracts for `ActionProposal`, `GateDecision`, public `Manifest` schemas, and internal `AdapterManifest` schemas.
-    -   `policy.py`: The core **Ingress** validation engine.
-    -   `config.py`: Loads and parses `policy.toml` and `adapter_policy.toml` without mixing metadata descriptions with validation constraints.
-    -   `sanitize.py`: Handles input sanitization logic.
-    -   `adapters.py`: Defines the abstract `BaseAdapter` interface requiring a `get_manifest()` method.
-    -   `manifest_generator.py`: **The Manifest Builder.** Merges the adapters' intrinsic capabilities with live, runtime-loaded policy constraints to construct the final runtime manifest.
--   **`canon_gate/boundary/`**:
-    -   `main.py`: The FastAPI entry point. Registers adapters dynamically on `lifespan` startup, stores the registry in `app.state`, and exposes it to endpoints via Dependency Injection.
-    -   `demo_ui_routes.py`: The backend for the interactive web demo. Uses dependency injection to retrieve the adapter registry.
-    -   `audit.py`: Structured logging.
-    -   `decorator.py`: The `@protected_by_canon_gate` decorator.
-    -   `reference_proposal_generator.py`: **Reference simulator.** Converts natural language to an `ActionProposal` for demo/reference purposes.
-    -   `adapters/`: Contains concrete adapter implementations.
-        -   `script_adapter.py`: Executes predefined, allowlisted Python scripts from the `/scripts` directory. Uses a dedicated `ScriptAdapterParameters` Pydantic model.
-        -   `mock_adapter.py`: A mock adapter used for testing that simulates running SQL queries. Uses `MockAdapterParameters` Pydantic model.
--   **`scripts/`**: Contains simple Python scripts executed by the `ScriptAdapter`.
--   **`static/index.html`**: The frontend single-page application for the interactive demo.
--   **`policy.toml`**: The Ingress Policy configuration file (rules only, no documentation).
--   **`adapter_policy.toml`**: The Egress Policy configuration file for adapters.
--   **`pyproject.toml`**: Project metadata and dependencies.
--   **`tests/`**: The `pytest` test suite, fully utilizing `pytest` fixtures for clean application and dependency mock-ups.
+The repository is organized into three first-class packages, each with a distinct responsibility:
 
-## 3. Runtime Discovery & Manifest Flow
+-   **`canon_gate/` (Governance)**: The core policy enforcement service.
+    -   `core/`: The pure, isolated, and secure validation engine. Has no knowledge of the outside world (e.g., HTTP, file systems).
+        -   `models.py`: Defines the data contracts for `ActionProposal`, `GateDecision`, and `Manifest` schemas.
+        -   `policy.py`: The core **Ingress** validation engine.
+        -   `config.py`: Loads and parses policy configuration.
+        -   `adapters.py`: Defines the abstract `BaseAdapter` interface.
+        -   `manifest_generator.py`: The Manifest Builder.
+    -   `boundary/`: The interaction layer that connects the `core` to the outside world.
+        -   `main.py`: The FastAPI entry point for the Canon Gate service.
+        -   `adapters/`: Contains concrete adapter implementations (`ScriptAdapter`, `MockRunQueryAdapter`).
+-   **`runtime_host/` (Orchestration)**: The external client that orchestrates the Runtime Protocol.
+    -   `main.py`: A reference implementation of a Runtime Host that discovers policy, invokes a reasoning engine (Gemini), and submits proposals for enforcement.
+-   **`operator_console/` (Observation)**: The operational UI for observing the system.
+    -   `main.py`: A simple FastAPI backend that receives completed session data from the `runtime_host` and serves it to the UI.
+    -   `static/`: Contains the `console.html` single-page application.
+-   **`scripts/`**: Simple Python scripts executed by the `ScriptAdapter`.
+-   **`tests/`**: The `pytest` suite, with sub-folders mirroring the package structure.
+
+## 3. The Operator Console
+
+The Operator Console is the reference operational workspace for interacting with Runtime Hosts and Canon Gate deployments. It provides observability of Runtime Protocol execution and serves as the foundation for future operational capabilities such as runtime management, configuration, policy inspection, and protocol visualization.
+
+## 4. Runtime Discovery & Manifest Flow
 
 To avoid mixing documentation/metadata with governance logic in configuration files, Canon Gate uses an adapter-driven manifest flow:
 

@@ -8,6 +8,8 @@ import subprocess
 import requests
 import shutil
 import textwrap
+import uuid
+from datetime import datetime, timezone
 
 # --- Configuration ---
 CANON_GATE_URL = "http://127.0.0.1:8000"
@@ -19,8 +21,9 @@ You are a helpful reasoning engine. Your only job is to choose the correct tool 
 
 You must follow these rules:
 1.  You must choose a tool from the provided list of available actions.
-2.  Your response must contain ONLY a single, valid JSON object.
-3.  The JSON object must conform exactly to the ActionProposal schema:
+2.  You must use the information provided in the "User Objective" to populate the `parameters` for the chosen tool. For example, if the objective is "Create a project summary.", the `script_args` parameter should contain that string.
+3.  Your response must contain ONLY a single, valid JSON object.
+4.  The JSON object must conform exactly to the ActionProposal schema, as in this example:
     {
       "action": "string",
       "reason": "string",
@@ -176,26 +179,68 @@ def display_results(decision: dict):
     print(json.dumps(decision, indent=2))
     print("="*50)
 
+def post_session_to_console(session_data: dict):
+    """Posts the completed session data to the Operator Console's endpoint."""
+    print("6. CONSOLE: Posting session to Operator Console...")
+    try:
+        response = requests.post(
+            f"{CANON_GATE_URL}/console/sessions",
+            json=session_data
+        )
+        # We don't want the host to fail if the console is down, so we just log.
+        if response.status_code != 202:
+            print(f"   ⚠️ Warning: Failed to post session to console. Status: {response.status_code}")
+        else:
+            print("   ✅ Success: Session posted.")
+    except requests.exceptions.RequestException as e:
+        print(f"   ⚠️ Warning: Could not connect to Operator Console. Error: {e}")
+
 
 if __name__ == "__main__":
+    # --- Session Initialization ---
+    session = {
+        "session_id": str(uuid.uuid4()),
+        "objective": OBJECTIVE,
+        "start_time": datetime.now(timezone.utc).isoformat(),
+        "status": "In-Progress",
+        "final_proposal": None,
+        "gate_decision": None
+    }
+    
     print("--- Starting Canon Gate End-to-End Demonstration ---")
     print(f"OBJECTIVE: \"{OBJECTIVE}\"")
+    print(f"SESSION ID: {session['session_id']}")
     
-    # 1. Discover
-    manifest = fetch_runtime_manifest()
+    # --- Main Execution Block ---
+    try:
+        # 1. Discover
+        manifest = fetch_runtime_manifest()
+        
+        # 2. Host Context Construction
+        context = build_host_context(manifest, OBJECTIVE)
+        
+        # 3. Reasoning
+        raw_proposal = invoke_reasoning_engine(context)
+        
+        # 4. ActionProposal Validation
+        action_proposal = validate_reasoning_output(raw_proposal)
+        session["final_proposal"] = action_proposal
+        
+        # 5. Enforcement Submission
+        gate_decision = submit_action_proposal(action_proposal)
+        session["gate_decision"] = gate_decision
+        session["status"] = "Allowed" if gate_decision.get("allowed") else "Denied"
+
+        # 6. Conclude
+        display_results(gate_decision)
+
+    except SystemExit as e:
+        # If any step called exit(), mark the session as failed
+        session["status"] = "Failed"
+        print(f"\n--- SESSION FAILED (Exit Code: {e.code}) ---")
     
-    # 2. Host Context Construction
-    context = build_host_context(manifest, OBJECTIVE)
-    
-    # 3. Reasoning
-    raw_proposal = invoke_reasoning_engine(context)
-    
-    # 4. ActionProposal Validation
-    action_proposal = validate_reasoning_output(raw_proposal)
-    
-    # 5. Enforcement Submission
-    gate_decision = submit_action_proposal(action_proposal)
-    
-    # 6. Conclude
-    display_results(gate_decision)
-    print("--- Demonstration Finished ---")
+    finally:
+        # 7. Post to Console
+        session["end_time"] = datetime.now(timezone.utc).isoformat()
+        post_session_to_console(session)
+        print("--- Demonstration Finished ---")

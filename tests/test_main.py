@@ -24,6 +24,7 @@ def test_read_main(client: TestClient):
         "endpoints": ["/sanitize", "/validate_output", "/execute", "/manifest"],
         "demo_endpoints": ["/ui/instruct"],
         "interactive_demo": "/demo_ui",
+        "operator_console": "/console",
     }
 
 

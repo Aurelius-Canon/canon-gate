@@ -1,5 +1,7 @@
 # tests/test_script_adapter.py
+import os
 import pytest
+from unittest.mock import patch, MagicMock
 from canon_gate.boundary.adapters.script_adapter import ScriptAdapter
 from canon_gate.core.models import ActionProposal, ActionRejected
 
@@ -109,3 +111,40 @@ def test_execute_script_with_failure_exit_code(script_adapter, monkeypatch):
     assert response_dict["status"] == "failed"
     assert "ERROR: This script is designed to fail." in response_dict["message"]
     assert response_dict["output"]["exit_code"] == 1
+
+
+def test_execute_script_with_args(script_adapter, monkeypatch):
+    """
+    Tests that script_args are correctly passed to the subprocess command.
+    """
+    monkeypatch.setattr(
+        "canon_gate.boundary.adapters.script_adapter.SCRIPT_ADAPTER_ALLOWED_SCRIPTS",
+        {"health_check"},
+    )
+    # Mock the subprocess.run call to inspect its arguments
+    with patch("canon_gate.boundary.adapters.script_adapter.subprocess.run") as mock_run:
+        mock_process = MagicMock()
+        mock_process.returncode = 0
+        mock_process.stdout = "OK"
+        mock_process.stderr = ""
+        mock_run.return_value = mock_process
+        
+        proposal = ActionProposal(
+            action="execute_script",
+            parameters={
+                "script_name": "health_check",
+                "script_args": ["--verbose", "--json"],
+            },
+            reason="Test with args",
+        )
+
+        script_adapter.execute(proposal)
+
+        # Get the actual command that was run
+        called_command = mock_run.call_args[0][0]
+        
+        # Assert that the script path and all arguments are present
+        # Use a platform-agnostic way to check the path
+        assert called_command[1].endswith("scripts/health_check.py".replace("/", os.path.sep))
+        assert called_command[2] == "--verbose"
+        assert called_command[3] == "--json"

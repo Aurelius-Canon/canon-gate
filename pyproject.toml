@@ -28,3 +28,8 @@ build-backend = "setuptools.build_meta"
 where = ["."]
 include = ["canon_gate*"]
 exclude = ["tests*"]
+
+[tool.pytest.ini_options]
+markers = [
+    "real_llm: marks tests that invoke a live LLM via the external reasoning engine (Gemini CLI)"
+]

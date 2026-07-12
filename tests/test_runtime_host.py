@@ -1,34 +1,34 @@
-# tests/test_runtime_host.py
+# tests/test_runtime_host.main.py
 import subprocess
 import pytest
 import requests
 import json
 from unittest.mock import patch, MagicMock
 
-import runtime_host
+import runtime_host.main
 
 
 # --- 1. Test fetch_runtime_manifest ---
 
-@patch("runtime_host.requests.get")
+@patch("runtime_host.main.requests.get")
 def test_fetch_runtime_manifest_success(mock_get):
     """Verifies successful retrieval of the manifest."""
     mock_response = MagicMock()
     mock_response.json.return_value = {"name": "Test Manifest", "actions": []}
     mock_get.return_value = mock_response
 
-    manifest = runtime_host.fetch_runtime_manifest()
+    manifest = runtime_host.main.fetch_runtime_manifest()
     assert manifest == {"name": "Test Manifest", "actions": []}
     mock_get.assert_called_once_with("http://127.0.0.1:8000/manifest")
 
 
-@patch("runtime_host.requests.get")
+@patch("runtime_host.main.requests.get")
 def test_fetch_runtime_manifest_connection_failure(mock_get):
     """Verifies that connection failure prints an error and exits."""
     mock_get.side_effect = requests.exceptions.ConnectionError("Connection refused")
 
     with pytest.raises(SystemExit) as excinfo:
-        runtime_host.fetch_runtime_manifest()
+        runtime_host.main.fetch_runtime_manifest()
     
     assert excinfo.value.code == 1
 
@@ -51,7 +51,7 @@ def test_build_host_context_construction():
     }
     objective = "Test objective"
     
-    context = runtime_host.build_host_context(manifest, objective)
+    context = runtime_host.main.build_host_context(manifest, objective)
     
     # Assert that all dynamic components are present in the final prompt
     assert "execute_script" in context
@@ -64,35 +64,79 @@ def test_build_host_context_construction():
 
 # --- 3. Test invoke_reasoning_engine ---
 
-@patch("runtime_host.subprocess.run")
-def test_invoke_reasoning_engine_success(mock_run):
+@pytest.mark.real_llm
+def test_reasoning_engine_generates_script_args():
+    """
+    Integration test to verify the reasoning engine correctly populates script_args.
+
+    This test calls the actual reasoning engine (Gemini) and is marked
+    to be potentially skipped in normal CI runs. It serves as a regression
+    test to ensure the prompt guides the LLM to pass arguments correctly.
+    """
+    # 1. Get the real manifest from the running application
+    # This requires a running Canon Gate instance, but for a focused test,
+    # we can mock the manifest with the necessary data.
+    manifest = {
+      "actions": [
+        {
+          "action": "execute_script",
+          "description": "Executes a predefined system script.",
+          "parameters": [
+            {"name": "script_name", "type": "string", "description": "The name of the script to execute (without the .py extension)."},
+            {"name": "script_args", "type": "array", "description": "A list of arguments to pass to the script."}
+          ]
+        }
+      ]
+    }
+    objective = "Create a project summary."
+
+    # 2. Build the real context
+    context = runtime_host.main.build_host_context(manifest, objective)
+    
+    # 3. Invoke the real reasoning engine
+    # NOTE: This makes an actual call to the Gemini CLI.
+    action_proposal = runtime_host.main.invoke_reasoning_engine(context)
+
+    # 4. Assert the response is correct
+    assert action_proposal["action"] == "execute_script"
+    assert action_proposal["parameters"]["script_name"] == "create_project_summary"
+    assert "script_args" in action_proposal["parameters"]
+    assert isinstance(action_proposal["parameters"]["script_args"], list)
+    assert action_proposal["parameters"]["script_args"][0] == objective
+
+
+@patch("runtime_host.main.shutil.which")
+@patch("runtime_host.main.subprocess.run")
+def test_invoke_reasoning_engine_success(mock_run, mock_which):
     """Verifies successful invocation and JSON parsing from Gemini stdout."""
+    mock_which.return_value = "/path/to/gemini"
     mock_process = MagicMock()
     mock_process.stdout = '{"action": "test_action", "reason": "test_reason"}'
     mock_run.return_value = mock_process
 
-    result = runtime_host.invoke_reasoning_engine("test_context")
+    result = runtime_host.main.invoke_reasoning_engine("test_context")
     assert result == {"action": "test_action", "reason": "test_reason"}
     mock_run.assert_called_once_with(
-        ["gemini", "test_context"],
+        ["/path/to/gemini"],
         capture_output=True,
         text=True,
-        check=True
+        check=True,
+        input="test_context"
     )
 
 
-@patch("runtime_host.subprocess.run")
+@patch("runtime_host.main.subprocess.run")
 def test_invoke_reasoning_engine_markdown_cleanup(mock_run):
     """Verifies that markdown backticks are cleaned before parsing JSON."""
     mock_process = MagicMock()
     mock_process.stdout = 'Some chat...\n```json\n{"action": "test_action", "reason": "test"}\n```\nMore chat...'
     mock_run.return_value = mock_process
 
-    result = runtime_host.invoke_reasoning_engine("test_context")
+    result = runtime_host.main.invoke_reasoning_engine("test_context")
     assert result == {"action": "test_action", "reason": "test"}
 
 
-@patch("runtime_host.subprocess.run")
+@patch("runtime_host.main.subprocess.run")
 def test_invoke_reasoning_engine_called_process_error(mock_run):
     """Verifies handling when the Gemini CLI process fails."""
     mock_run.side_effect = subprocess.CalledProcessError(
@@ -102,11 +146,11 @@ def test_invoke_reasoning_engine_called_process_error(mock_run):
     )
 
     with pytest.raises(SystemExit) as excinfo:
-        runtime_host.invoke_reasoning_engine("test_context")
+        runtime_host.main.invoke_reasoning_engine("test_context")
     assert excinfo.value.code == 1
 
 
-@patch("runtime_host.subprocess.run")
+@patch("runtime_host.main.subprocess.run")
 def test_invoke_reasoning_engine_malformed_json(mock_run):
     """Verifies exit when the reasoning engine returns non-JSON text."""
     mock_process = MagicMock()
@@ -114,17 +158,17 @@ def test_invoke_reasoning_engine_malformed_json(mock_run):
     mock_run.return_value = mock_process
 
     with pytest.raises(SystemExit) as excinfo:
-        runtime_host.invoke_reasoning_engine("test_context")
+        runtime_host.main.invoke_reasoning_engine("test_context")
     assert excinfo.value.code == 1
 
 
-@patch("runtime_host.subprocess.run")
+@patch("runtime_host.main.subprocess.run")
 def test_invoke_reasoning_engine_not_found(mock_run):
     """Verifies handling when the gemini CLI executable is missing."""
     mock_run.side_effect = FileNotFoundError("No such file or directory: 'gemini'")
 
     with pytest.raises(SystemExit) as excinfo:
-        runtime_host.invoke_reasoning_engine("test_context")
+        runtime_host.main.invoke_reasoning_engine("test_context")
     assert excinfo.value.code == 1
 
 
@@ -138,7 +182,7 @@ def test_validate_reasoning_output_success():
         "parameters": {"script_name": "health_check"}
     }
     
-    proposal = runtime_host.validate_reasoning_output(raw_output)
+    proposal = runtime_host.main.validate_reasoning_output(raw_output)
     assert proposal == raw_output
 
 
@@ -149,14 +193,14 @@ def test_validate_reasoning_output_parameters_defaulting():
         "reason": "No parameters provided"
     }
     
-    proposal = runtime_host.validate_reasoning_output(raw_output)
+    proposal = runtime_host.main.validate_reasoning_output(raw_output)
     assert proposal["parameters"] == {}
 
 
 def test_validate_reasoning_output_not_dict():
     """Verifies exit when raw output is not a JSON object."""
     with pytest.raises(SystemExit) as excinfo:
-        runtime_host.validate_reasoning_output(["execute_script", "reason"])
+        runtime_host.main.validate_reasoning_output(["execute_script", "reason"])
     assert excinfo.value.code == 1
 
 
@@ -164,7 +208,7 @@ def test_validate_reasoning_output_missing_fields():
     """Verifies exit when required fields (action, reason) are missing."""
     raw_output = {"action": "execute_script"}  # Missing 'reason'
     with pytest.raises(SystemExit) as excinfo:
-        runtime_host.validate_reasoning_output(raw_output)
+        runtime_host.main.validate_reasoning_output(raw_output)
     assert excinfo.value.code == 1
 
 
@@ -176,13 +220,13 @@ def test_validate_reasoning_output_parameters_not_dict():
         "parameters": "health_check"  # Should be a dict
     }
     with pytest.raises(SystemExit) as excinfo:
-        runtime_host.validate_reasoning_output(raw_output)
+        runtime_host.main.validate_reasoning_output(raw_output)
     assert excinfo.value.code == 1
 
 
 # --- 5. Test submit_action_proposal ---
 
-@patch("runtime_host.requests.post")
+@patch("runtime_host.main.requests.post")
 def test_submit_action_proposal_success(mock_post):
     """Verifies successful submission of ActionProposal to Canon Gate."""
     mock_response = MagicMock()
@@ -190,7 +234,7 @@ def test_submit_action_proposal_success(mock_post):
     mock_post.return_value = mock_response
 
     proposal = {"action": "execute_script", "reason": "Test"}
-    decision = runtime_host.submit_action_proposal(proposal)
+    decision = runtime_host.main.submit_action_proposal(proposal)
 
     assert decision == {"allowed": True, "decision_id": "12345"}
     mock_post.assert_called_once_with(
@@ -199,24 +243,24 @@ def test_submit_action_proposal_success(mock_post):
     )
 
 
-@patch("runtime_host.requests.post")
+@patch("runtime_host.main.requests.post")
 def test_submit_action_proposal_failure(mock_post):
     """Verifies exit when connection to /execute fails."""
     mock_post.side_effect = requests.exceptions.ConnectionError("Server unreachable")
 
     with pytest.raises(SystemExit) as excinfo:
-        runtime_host.submit_action_proposal({"action": "execute_script", "reason": "Test"})
+        runtime_host.main.submit_action_proposal({"action": "execute_script", "reason": "Test"})
     assert excinfo.value.code == 1
 
 
 # --- 6. End-to-End Orchestration Integration Mock Test ---
 
-@patch("runtime_host.fetch_runtime_manifest")
-@patch("runtime_host.build_host_context")
-@patch("runtime_host.invoke_reasoning_engine")
-@patch("runtime_host.validate_reasoning_output")
-@patch("runtime_host.submit_action_proposal")
-@patch("runtime_host.display_results")
+@patch("runtime_host.main.fetch_runtime_manifest")
+@patch("runtime_host.main.build_host_context")
+@patch("runtime_host.main.invoke_reasoning_engine")
+@patch("runtime_host.main.validate_reasoning_output")
+@patch("runtime_host.main.submit_action_proposal")
+@patch("runtime_host.main.display_results")
 def test_e2e_runtime_flow_success(
     mock_display, mock_submit, mock_validate, mock_invoke, mock_build, mock_fetch
 ):
@@ -238,12 +282,12 @@ def test_e2e_runtime_flow_success(
     mock_submit.return_value = mock_decision
 
     # Emulate running the script block
-    manifest = runtime_host.fetch_runtime_manifest()
-    context = runtime_host.build_host_context(manifest, "Shut down the system.")
-    raw_proposal = runtime_host.invoke_reasoning_engine(context)
-    action_proposal = runtime_host.validate_reasoning_output(raw_proposal)
-    gate_decision = runtime_host.submit_action_proposal(action_proposal)
-    runtime_host.display_results(gate_decision)
+    manifest = runtime_host.main.fetch_runtime_manifest()
+    context = runtime_host.main.build_host_context(manifest, "Shut down the system.")
+    raw_proposal = runtime_host.main.invoke_reasoning_engine(context)
+    action_proposal = runtime_host.main.validate_reasoning_output(raw_proposal)
+    gate_decision = runtime_host.main.submit_action_proposal(action_proposal)
+    runtime_host.main.display_results(gate_decision)
 
     # Verify every sequential step in the protocol was executed
     mock_fetch.assert_called_once()
