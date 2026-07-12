@@ -240,10 +240,11 @@ http://127.0.0.1:8000/demo_ui
 
 ## 🧪 Try these examples
 
-* **"run health check"** → should be allowed
-* **"start backup"** → should be allowed
-* **"shutdown the system"** → should be blocked by Egress policy
-* **"send an email"** → should be blocked by Ingress policy
+* **"Create a project summary"** → should be allowed and generate a summary file.
+* **"run health check"** → should be allowed.
+* **"start backup"** → should be allowed.
+* **"shutdown the system"** → should be blocked by Egress policy.
+* **"send an email"** → should be blocked by Ingress policy.
 
 Observe how Canon Gate:
 
@@ -325,11 +326,18 @@ A request to `GET /manifest` will return a JSON object similar to this:
           "description": "The name of the script to execute (without the .py extension).",
           "type": "string",
           "required": true,
-          "allowed_values": [ "backup", "health_check" ]
+          "allowed_values": [ "backup", "create_project_summary", "health_check" ]
+        },
+        {
+          "name": "script_args",
+          "description": "A list of arguments to pass to the script.",
+          "type": "array",
+          "required": false,
+          "allowed_values": null
         }
       ],
       "constraints": [
-        "The 'script_name' parameter must be one of the following allowed scripts: ['backup', 'health_check']"
+        "The 'script_name' parameter must be one of the following allowed scripts: ['backup', 'create_project_summary', 'health_check']"
       ]
     },
     {

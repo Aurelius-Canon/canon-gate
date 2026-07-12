@@ -25,4 +25,5 @@ forbidden_keywords = [
 allowed_scripts = [
     "health_check",
     "backup",
+    "create_project_summary",
 ]

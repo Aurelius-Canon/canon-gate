@@ -24,6 +24,9 @@ class ScriptAdapterParameters(BaseModel):
     script_name: str = Field(
         ..., description="The name of the script to execute (without the .py extension)."
     )
+    script_args: list[str] = Field(
+        default=[], description="A list of arguments to pass to the script."
+    )
 
 
 class ScriptAdapter(BaseAdapter):
@@ -71,8 +74,9 @@ class ScriptAdapter(BaseAdapter):
 
         try:
             # Execution
+            command = [sys.executable, str(script_path)] + params.script_args
             completed_process = subprocess.run(
-                [sys.executable, str(script_path)],
+                command,
                 capture_output=True,
                 text=True,
                 check=False,

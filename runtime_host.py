@@ -6,6 +6,7 @@ of a live LLM agent (Gemini).
 import json
 import subprocess
 import requests
+import shutil
 import textwrap
 
 # --- Configuration ---
@@ -63,13 +64,21 @@ def build_host_context(manifest: dict, objective: str) -> str:
 def invoke_reasoning_engine(context: str) -> dict:
     """Invokes the external reasoning engine (Gemini CLI) to get raw output."""
     print("3. REASONING: Invoking external reasoning engine...")
+
+    gemini_executable = shutil.which("gemini")
+    if not gemini_executable:
+        print("   ❌ FAILED: `gemini` command not found.")
+        print("      Please ensure the Gemini CLI is installed and in your PATH.")
+        exit(1)
+
     try:
         # Use Gemini CLI as a separate process
         process = subprocess.run(
-            ["gemini", context],
+            [gemini_executable],
             capture_output=True,
             text=True,
-            check=True
+            check=True,
+            input=context
         )
         response_text = process.stdout.strip()
         
@@ -90,7 +99,8 @@ def invoke_reasoning_engine(context: str) -> dict:
         print(f"      Raw Response: {response_text}")
         exit(1)
     except FileNotFoundError:
-        print(f"   ❌ FAILED: `gemini` command not found.")
+        # This is now less likely thanks to shutil.which, but kept for robustness
+        print(f"   ❌ FAILED: `gemini` command not found at '{gemini_executable}'.")
         print(f"      Please ensure the Gemini CLI is installed and in your PATH.")
         exit(1)
 

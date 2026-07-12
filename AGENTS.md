@@ -90,9 +90,9 @@ The Runtime Host acts as a completely independent client. It coordinates the exe
     -   **Adapter Execution**: Running the approved action via a registered adapter.
     -   **GateDecision Generation**: Assembling the final, immutable audit receipt.
 
-### 5.2 The Runtime Protocol
+### 5.2 The Runtime Protocol in Action
 
-The complete end-to-end protocol coordinated by the Runtime Host is as follows:
+The complete end-to-end protocol is demonstrated by the `runtime_host.py` reference implementation. The host coordinates with Canon Gate to translate a high-level human objective into a governed, auditable action.
 
 ```text
 Human Objective
@@ -127,6 +127,25 @@ Canon Gate: GateDecision Generation (immutable receipt)
        ▼
 Runtime Host: GateDecision Presentation (stdout rendering)
 ```
+
+The protocol flow is:
+1.  **Human Objective**: A user provides a goal in natural language (e.g., "Create a project summary").
+2.  **Runtime Discovery**: The Runtime Host queries the `GET /manifest` endpoint to receive a machine-readable contract of all currently allowed actions and their parameters.
+3.  **Host Context Construction**: The host combines the user's objective with the manifest's tool descriptions into a single prompt for the reasoning engine.
+4.  **Reasoning**: The reasoning engine (Gemini) processes the context and generates a structured `ActionProposal` in JSON format.
+5.  **Proposal Validation**: The Runtime Host performs a basic structural validation on the JSON output from the LLM.
+6.  **Enforcement Submission**: The host submits the validated `ActionProposal` to Canon Gate's `POST /execute` endpoint.
+7.  **Canon Gate Enforcement**:
+    -   **Ingress**: Canon Gate checks if the proposed action (e.g., `execute_script`) is in `policy.toml`.
+    -   **Egress**: The designated adapter (e.g., `ScriptAdapter`) checks if the action's parameters (e.g., the `script_name`) are permitted by its own policies in `adapter_policy.toml`.
+8.  **Adapter Execution**: If both validation phases pass, the adapter executes the action.
+9.  **GateDecision Generation**: Canon Gate assembles the final, immutable `GateDecision`, which includes the original proposal, the validation outcome, and the execution result.
+10. **Result Presentation**: The Runtime Host receives the `GateDecision` and presents the final result to the user.
+
+This flow is demonstrated through two scenarios in the reference implementation:
+
+-   **Allowed Scenario**: Objective is `"Create a project summary."`. The `create_project_summary` script is in the egress policy allowlist, so the action is permitted, and a summary file is generated.
+-   **Denied Scenario**: Objective is `"Shut down the system."`. The `shutdown` script is **not** in the egress policy allowlist. The action is deterministically denied by the `ScriptAdapter` at the Egress stage, and no execution occurs.
 
 By following this protocol, the Runtime Host adapts itself to Canon Gate's published execution contract. Canon Gate remains completely unaware of LLMs, prompt engineering, or agent reasoning patterns.
 
