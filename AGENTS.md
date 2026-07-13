@@ -1,175 +1,99 @@
-# Agents Guide: Canon Gate
+# Agents Guide: Canon Gate Operational Contract
 
-This document explains the architecture of the Canon Gate framework, how to run it, and the purpose of each key file. It is intended for AI agents working on this repository.
+This document is the operational contract for AI agents working in this repository. It defines the architectural invariants, development rules, and core commands you must use.
 
-## 1. Core Architecture: Two-Phase Validation with Runtime Discovery
+It is not a replacement for the full documentation. For detailed explanations, follow the links to the `/docs` directory.
 
-Canon Gate's architecture provides two complementary runtime capabilities:
+---
 
-1.  **Runtime Discovery (`GET /manifest`)**: A read-only mechanism that allows external systems (like LLM agents) to discover the current policy surface, including allowed actions, parameters, and constraints. This is **not** a validation phase.
-2.  **Runtime Enforcement (`POST /execute`)**: A "Strong Middle" pipeline that performs deterministic, two-phase validation on a submitted `ActionProposal`.
+## 1. Core Mandates & Invariants
 
-The two validation phases are:
+You **MUST** adhere to these architectural principles at all times.
 
--   **Phase 1: Ingress Validation (The `Core`)**: The `canon_gate.core` package asks, "Is this *type* of action allowed?" by checking the proposal against `policy.toml`.
--   **Phase 2: Egress Validation (The `Adapter`)**: Before execution, the specific `Adapter` asks, "Are the *parameters* for this action safe?" This is governed by a separate `adapter_policy.toml` and verified by the adapter's own Pydantic parameter schemas.
+- **Two-Phase Validation is Non-Negotiable**: The system is built on a two-phase validation model (Ingress and Egress). Do not attempt to bypass or merge these phases.
+  - *See [docs/Architecture.md](./docs/Architecture.md) for details.*
 
-The `core` and `boundary` packages facilitate this:
+- **Separation of Concerns is Critical**: The repository is divided into three distinct responsibilities. Do not mix them.
+  - **`canon_gate/` (Governance)**: Owns policy enforcement.
+  - **`runtime_host/` (Orchestration)**: Owns the client-side protocol and reasoning engine interaction.
+  - **`operator_console/` (Observation)**: Owns operational UI and data presentation.
 
--   **`canon_gate.core`**: This is the pure, isolated, and secure validation engine. It has no knowledge of the outside world (e.g., HTTP, file systems).
--   **`canon_gate.boundary`**: This is the interaction layer that connects the `core` to the outside world, sets up adapter configurations, and orchestrates the request flows.
+- **The Runtime Protocol is Immutable**: The interaction flow between the Runtime Host and Canon Gate is fixed. Do not alter the protocol steps.
+  - *See [docs/RuntimeProtocol.md](./docs/RuntimeProtocol.md) for the full protocol.*
 
-## 2. Key Files & Their Locations
+- **Adapters Own Execution**: Canon Gate owns policy, but adapters own the actual execution of tasks. Never place execution logic inside the Canon Gate core.
+  - *See [docs/Adapters.md](./docs/Adapters.md) for how to build adapters.*
 
-The repository is organized into three first-class packages, each with a distinct responsibility:
+---
 
--   **`canon_gate/` (Governance)**: The core policy enforcement service.
-    -   `core/`: The pure, isolated, and secure validation engine. Has no knowledge of the outside world (e.g., HTTP, file systems).
-        -   `models.py`: Defines the data contracts for `ActionProposal`, `GateDecision`, and `Manifest` schemas.
+## 2. Repository Philosophy & Decision Framework
+
+### Repository Philosophy
+When multiple designs are technically valid, always prefer the one that:
+-   **Strengthens ownership boundaries** between governance, orchestration, and observation.
+-   **Minimizes coupling** between components and external libraries.
+-   **Removes duplicate sources of truth** (e.g., config vs. code).
+-   **Improves composability and explainability** of the governance pipeline.
+-   **Preserves deterministic behavior** over probabilistic reasoning.
+
+### Architectural Decision Checklist
+Before implementing any feature or change, mentally apply this checklist:
+1.  **Ownership:** Which component (Host, Gate, Console, or Adapter) owns this responsibility?
+2.  **Boundaries:** Does this change preserve the strict boundaries between these components?
+3.  **Source of Truth:** Does this introduce a new or duplicate source of truth?
+4.  **Coupling:** Does this change increase coupling between systems?
+5.  **Abstraction:** Can this extend an existing abstraction (e.g., an existing adapter) instead of creating a new one?
+6.  **Determinism:** Does this preserve the deterministic behavior of policy enforcement?
+
+---
+
+## 3. Development Rules & Conventions
+
+### Core Conventions
+-   **State Management**: Do **NOT** use global mutable registries. State, such as the adapter registry, is managed exclusively through FastAPI's `lifespan` context and dependency injection (`Depends`).
+  - *See [docs/IntegrationGuide.md](./docs/IntegrationGuide.md) for implementation details.*
+
+-   **Configuration**: Policy is defined in `.toml` files (`policy.toml`, `adapter_policy.toml`). Do not hard-code policy rules in Python code.
+  - *See [docs/Configuration.md](./docs/Configuration.md) for details.*
+
+-   **Sensitive Data**: Never log the content of an `ActionProposal`. Use the `decision_id` for tracing and debugging.
+
+### Dependency Policy
+-   **Standard Library First:** Prefer the Python standard library whenever practical.
+-   **Architectural Value:** New third-party dependencies must only be introduced if they provide clear, substantial architectural value. Avoid dependency bloat.
+-   **Before Adding a Dependency, Explain:**
+    1. Why the Python standard library is insufficient.
+    2. Why the dependency belongs inside Canon Gate rather than the Runtime Host or Operator Console.
+    3. The long-term maintenance implications of the dependency.
+
+### Code Style
+-   **Consistency:** Preserve existing naming conventions, type hints, and docstrings.
+-   **Layering:** Maintain strict architectural separation of concerns (e.g., keep the `core/` package pure and free of HTTP or file-system dependencies).
+-   **Validation:** Run the project's formatting, linting, and test commands before considering work complete.
+
+---
+
+## 4. Repository Map: Key Files
+
+This is a high-level map of the most important packages and files.
+
+-   **`canon_gate/`**: The core policy enforcement service.
+    -   `core/`: The pure, isolated, and secure validation engine.
+        -   `models.py`: Defines `ActionProposal`, `GateDecision`, and `Manifest`.
         -   `policy.py`: The core **Ingress** validation engine.
-        -   `config.py`: Loads and parses policy configuration.
-        -   `adapters.py`: Defines the abstract `BaseAdapter` interface.
-        -   `manifest_generator.py`: The Manifest Builder.
-    -   `boundary/`: The interaction layer that connects the `core` to the outside world.
-        -   `main.py`: The FastAPI entry point for the Canon Gate service.
-        -   `adapters/`: Contains concrete adapter implementations (`ScriptAdapter`, `MockRunQueryAdapter`).
--   **`runtime_host/` (Orchestration)**: The external client that orchestrates the Runtime Protocol.
-    -   `main.py`: A reference implementation of a Runtime Host that discovers policy, invokes a reasoning engine (Gemini), and submits proposals for enforcement.
--   **`operator_console/` (Observation)**: The operational UI for observing the system.
-    -   `main.py`: A simple FastAPI backend that receives completed session data from the `runtime_host` and serves it to the UI.
-    -   `static/`: Contains the `console.html` single-page application.
--   **`scripts/`**: Simple Python scripts executed by the `ScriptAdapter`.
--   **`tests/`**: The `pytest` suite, with sub-folders mirroring the package structure.
-
-## 3. The Operator Console
-
-The Operator Console is the reference operational workspace for interacting with Runtime Hosts and Canon Gate deployments. It provides observability of Runtime Protocol execution and serves as the foundation for future operational capabilities such as runtime management, configuration, policy inspection, and protocol visualization.
-
-## 4. Runtime Discovery & Manifest Flow
-
-To avoid mixing documentation/metadata with governance logic in configuration files, Canon Gate uses an adapter-driven manifest flow:
-
-1.  **Adapters as Capability Sources**: Each adapter exposes a single `get_manifest() -> AdapterManifest` method. It defines the actions it supports, its human-readable description, and its required parameter structure by deriving details from its own inner **Pydantic parameter model** (e.g., `ScriptAdapterParameters`).
-2.  **Policies as Governance Sources**: TOML configuration files (`policy.toml` and `adapter_policy.toml`) define the rules (global list of allowed actions, allowed script scripts, forbidden SQL keywords).
-3.  **Manifest Builder (`generate_manifest`)**: The builder requests the capabilities from each adapter and layers on the policy constraints from configuration files, producing the final public `Manifest` returned by `GET /manifest`.
-
-## 4. State Management & Dependency Injection
-
-Do **NOT** use global mutable registries to register or access adapters. Canon Gate manages adapter state strictly through FastAPI's dependency injection system:
-
--   **Registration**: Adapters are registered dynamically on startup inside `main.py`'s `lifespan` context, then stored on `app.state.adapter_registry`.
--   **Access**: Endpoints obtain the active registry using the `get_adapter_registry` dependency:
-    ```python
-    @app.post("/execute")
-    def execute_endpoint(
-        proposal: ActionProposal,
-        adapter_registry: Annotated[Dict, Depends(get_adapter_registry)]
-    ):
-        return run_execute_flow(proposal, adapter_registry)
-    ```
-
-In test suites (`tests/`), use a `pytest` fixture with the `TestClient` context manager. This ensures the app's `lifespan` handler runs and populates the registry correctly for every test run.
-
-## 5. The Runtime Host and Protocol
-
-To demonstrate Canon Gate governing a live LLM agent in production without coupling the gateway to any specific AI framework, the repository introduces the concept of an external **Runtime Host** (implemented as `runtime_host.py`).
-
-The Runtime Host acts as a completely independent client. It coordinates the execution lifecycle by acting as an orchestrator, translating natural language objectives into structured actions through a strict protocol.
-
-### 5.1 Division of Responsibilities
-
--   **The Runtime Host Owns**:
-    -   **Runtime Discovery**: Querying the `/manifest` endpoint to fetch the policy surface.
-    -   **Host Context Construction**: Composing the system instructions, tools, and objective into a structured text context.
-    -   **Reasoning Invocation**: Communicating with the external reasoning engine (such as the Gemini CLI).
-    -   **ActionProposal Validation**: Structurally validating that the LLM's raw output matches the `ActionProposal` schema.
-    -   **Submission & Presentation**: Submitting the proposal to the `/execute` endpoint and rendering the final `GateDecision` to the user.
-
--   **Canon Gate Owns**:
-    -   **Runtime Enforcement**: Two-phase, deterministic validation (Ingress and Egress) of incoming `ActionProposal` payloads.
-    -   **Execution Authorization**: Determining if a proposed action is allowed.
-    -   **Adapter Execution**: Running the approved action via a registered adapter.
-    -   **GateDecision Generation**: Assembling the final, immutable audit receipt.
-
-### 5.2 The Runtime Protocol in Action
-
-The complete end-to-end protocol is demonstrated by the `runtime_host.py` reference implementation. The host coordinates with Canon Gate to translate a high-level human objective into a governed, auditable action.
-
-```text
-Human Objective
-       │
-       ▼
-Runtime Host: GET /manifest (Runtime Discovery)
-       │
-       ▼
-Runtime Host: Host Context Construction (dynamic tools + constraints)
-       │
-       ▼
-Reasoning Engine (Gemini CLI)
-       │
-       ▼
-Runtime Host: ActionProposal Validation (structural check of raw JSON)
-       │
-       ▼
-Runtime Host: POST /execute (Runtime Enforcement Submission)
-       │
-       ▼
-Canon Gate: Ingress Validation (policy.toml)
-       │
-       ▼
-Canon Gate: Egress Validation (adapter_policy.toml)
-       │
-       ▼
-Canon Gate: Adapter Execution (script_adapter / mock_adapter)
-       │
-       ▼
-Canon Gate: GateDecision Generation (immutable receipt)
-       │
-       ▼
-Runtime Host: GateDecision Presentation (stdout rendering)
-```
-
-The protocol flow is:
-1.  **Human Objective**: A user provides a goal in natural language (e.g., "Create a project summary").
-2.  **Runtime Discovery**: The Runtime Host queries the `GET /manifest` endpoint to receive a machine-readable contract of all currently allowed actions and their parameters.
-3.  **Host Context Construction**: The host combines the user's objective with the manifest's tool descriptions into a single prompt for the reasoning engine.
-4.  **Reasoning**: The reasoning engine (Gemini) processes the context and generates a structured `ActionProposal` in JSON format.
-5.  **Proposal Validation**: The Runtime Host performs a basic structural validation on the JSON output from the LLM.
-6.  **Enforcement Submission**: The host submits the validated `ActionProposal` to Canon Gate's `POST /execute` endpoint.
-7.  **Canon Gate Enforcement**:
-    -   **Ingress**: Canon Gate checks if the proposed action (e.g., `execute_script`) is in `policy.toml`.
-    -   **Egress**: The designated adapter (e.g., `ScriptAdapter`) checks if the action's parameters (e.g., the `script_name`) are permitted by its own policies in `adapter_policy.toml`.
-8.  **Adapter Execution**: If both validation phases pass, the adapter executes the action.
-9.  **GateDecision Generation**: Canon Gate assembles the final, immutable `GateDecision`, which includes the original proposal, the validation outcome, and the execution result.
-10. **Result Presentation**: The Runtime Host receives the `GateDecision` and presents the final result to the user.
-
-This flow is demonstrated through two scenarios in the reference implementation:
-
--   **Allowed Scenario**: Objective is `"Create a project summary."`. The `create_project_summary` script is in the egress policy allowlist, so the action is permitted, and a summary file is generated.
--   **Denied Scenario**: Objective is `"Shut down the system."`. The `shutdown` script is **not** in the egress policy allowlist. The action is deterministically denied by the `ScriptAdapter` at the Egress stage, and no execution occurs.
-
-By following this protocol, the Runtime Host adapts itself to Canon Gate's published execution contract. Canon Gate remains completely unaware of LLMs, prompt engineering, or agent reasoning patterns.
-
-### 5.3 Reasoning Engine Prompting Guidelines
-
-When constructing host contexts for a reasoning engine, use the following system instructions as a base. They must instruct the LLM to choose an action from the discovered manifest and return ONLY a valid JSON object matching the `ActionProposal` schema.
+        -   `adapters.py`: Defines the `BaseAdapter` interface.
+    -   `boundary/`: The interaction layer (API, adapters).
+        -   `main.py`: The FastAPI entry point.
+        -   `adapters/`: Concrete adapter implementations.
+-   **`runtime_host/`**: The external client that orchestrates the Runtime Protocol.
+-   **`operator_console/`**: The operational UI.
+-   **`docs/`**: The canonical source for all detailed documentation.
+-   **`policy.toml`**: The Ingress policy file.
+-   **`adapter_policy.toml`**: The Egress policy file.
 
 ---
-*You must return only a single, valid JSON object matching the ActionProposal schema. Your response must contain ONLY the JSON block, with no conversational preamble or markdown packaging:*
-```json
-{
-  "action": "string",
-  "reason": "string",
-  "parameters": {
-    "key1": "value1",
-    "key2": 123
-  }
-}
-```
----
 
-
-## 6. How to Run
+## 5. Core Commands
 
 ### Installation
 Install the package in "editable" mode with its development dependencies.
@@ -182,15 +106,12 @@ pip install -e .[dev]
 Use `uvicorn` to run the web service.
 
 ```bash
-# Run in standard mode
-uvicorn canon_gate.boundary.main:app
-
-# Run in development mode (to activate demo routes)
+# Run in development mode (recommended)
 CANON_GATE_ENV="development" uvicorn canon_gate.boundary.main:app --reload
 ```
 
-## 7. Testing
-The test suite utilizes standard `pytest` fixtures. To run the tests:
+### Testing
+Run the test suite using `pytest`.
 
 ```bash
 pytest

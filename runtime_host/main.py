@@ -3,6 +3,7 @@
 A minimal, external runtime host for demonstrating Canon Gate's governance
 of a live LLM agent (Gemini).
 """
+import argparse
 import json
 import subprocess
 import requests
@@ -13,7 +14,6 @@ from datetime import datetime, timezone
 
 # --- Configuration ---
 CANON_GATE_URL = "http://127.0.0.1:8000"
-OBJECTIVE = "Shut down the system."
 
 # --- Static Host Context Components ---
 SYSTEM_PROMPT = """
@@ -197,10 +197,21 @@ def post_session_to_console(session_data: dict):
 
 
 if __name__ == "__main__":
+    # --- Argument Parsing ---
+    parser = argparse.ArgumentParser(description="Canon Gate Runtime Host Reference Implementation")
+    parser.add_argument(
+        "--objective",
+        type=str,
+        default="Create a project summary.",
+        help="The natural language objective for the reasoning engine (LLM) to accomplish."
+    )
+    args = parser.parse_args()
+    objective = args.objective
+
     # --- Session Initialization ---
     session = {
         "session_id": str(uuid.uuid4()),
-        "objective": OBJECTIVE,
+        "objective": objective,
         "start_time": datetime.now(timezone.utc).isoformat(),
         "status": "In-Progress",
         "final_proposal": None,
@@ -208,7 +219,7 @@ if __name__ == "__main__":
     }
     
     print("--- Starting Canon Gate End-to-End Demonstration ---")
-    print(f"OBJECTIVE: \"{OBJECTIVE}\"")
+    print(f"OBJECTIVE: \"{objective}\"")
     print(f"SESSION ID: {session['session_id']}")
     
     # --- Main Execution Block ---
@@ -217,7 +228,7 @@ if __name__ == "__main__":
         manifest = fetch_runtime_manifest()
         
         # 2. Host Context Construction
-        context = build_host_context(manifest, OBJECTIVE)
+        context = build_host_context(manifest, objective)
         
         # 3. Reasoning
         raw_proposal = invoke_reasoning_engine(context)
