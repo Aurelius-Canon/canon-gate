@@ -31,7 +31,7 @@ class ScriptAdapterParameters(BaseModel):
 
 ### 2. Implement `get_manifest()`
 
-The `get_manifest()` method makes your adapter discoverable. It returns an `AdapterManifest` that describes the action and uses the Pydantic model from Step 1 to define the parameters. This is how the `GET /manifest` endpoint learns about your adapter's capabilities.
+The `get_manifest()` method makes your adapter discoverable. It returns an `AdapterManifest` that describes the action and uses the Pydantic model from Step 1 to define the parameters. This is how the Runtime Manifest generator discovers your adapter's capabilities before constructing the Runtime Manifest returned by `GET /manifest`.
 
 `canon_gate/boundary/adapters/script_adapter.py`:
 ```python
@@ -56,6 +56,16 @@ class ScriptAdapter(BaseAdapter):
             ],
         )
 ```
+
+### 🧩 Connection: Runtime Discovery
+
+You might wonder: *Who calls `get_manifest()` and why?*
+
+During application startup, Canon Gate automatically discovers every registered adapter by querying its `get_manifest()` method. The manifest generator combines:
+-   **Adapter capabilities** (the parameter schemas and descriptions from your Pydantic models)
+-   **Runtime policy** (global constraints defined in `policy.toml` and `adapter_policy.toml`)
+
+into the final **Runtime Manifest** returned by the `GET /manifest` endpoint. This allows independent client runtimes (like the Runtime Host) to discover your adapter's interface and dynamic constraints dynamically before proposing an action.
 
 ### 3. Implement Policy-Driven Execution
 
@@ -101,18 +111,28 @@ allowed_scripts = [
 ]
 ```
 
-### 5. Register the Adapter
+### 5. Register the Adapter for Runtime Discovery
 
-Finally, register your adapter in `canon_gate/boundary/main.py` within the `register_adapters()` function.
+Finally, register your adapter in `canon_gate/boundary/main.py` within the `register_adapters()` function. 
+
+Rather than registering an adapter under a single, static action name, Canon Gate maps each of the actions exposed in your adapter's manifest dynamically. This allows a single adapter class to cleanly handle multiple independent actions:
 
 ```python
 from .adapters.script_adapter import ScriptAdapter
 
-def register_adapters():
-    # ...
+def register_adapters() -> Dict[str, BaseAdapter]:
+    registry = {}
+    adapters_to_register = [
+        # ... (other adapters)
+        ScriptAdapter()
+    ]
 
-    script_adapter = ScriptAdapter()
-    ADAPTER_REGISTRY[script_adapter.action_name] = script_adapter
+    for adapter in adapters_to_register:
+        manifest = adapter.get_manifest()
+        for action in manifest.actions:
+            registry[action.name] = adapter
+            
+    return registry
 ```
 
 By following this pattern, you create a robust, discoverable, and policy-driven adapter that integrates cleanly into the Canon Gate ecosystem.

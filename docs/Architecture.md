@@ -2,14 +2,14 @@
 
 Canon Gate's architecture is designed to provide a deterministic policy layer between probabilistic decision-making and real-world execution while allowing applications to retain ownership of their own systems.
 
-## 🧠 Philosophy
+## 🧠 Architectural Responsibilities
 
 Canon Gate intentionally separates three architectural responsibilities:
 
 **Proposal Generation**
 > What does the application intend to do?
 
-Owned by the integrating application.
+Owned by the upstream runtime or integrating application.
 
 ---
 
@@ -45,7 +45,7 @@ Canon Gate deterministically governs structured intent and delegates approved ac
 canon_gate/
 ├── core/
 │   ├── Policy evaluation
-│   ├── Orchestration
+│   ├── Manifest Generation
 │   ├── Models
 │   └── GateDecision generation
 │
@@ -66,7 +66,7 @@ Proposal generation remains upstream.
 
 Execution remains downstream.
 
-Canon Gate sits between these responsibilities as a policy authority.
+Canon Gate sits in between as the deterministic policy authority.
 
 ## Two-Phase Validation with Runtime Discovery
 

@@ -8,7 +8,7 @@ Canon Gate is an actively evolving open-source framework. Security updates will 
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
+| 0.2.x   | :white_check_mark: |
 
 
 ### Reporting a Vulnerability

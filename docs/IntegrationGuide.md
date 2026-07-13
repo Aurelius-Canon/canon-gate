@@ -1,85 +1,90 @@
 # Integration Guide
 
-In a real integration, Canon Gate does not replace your application.
+This document explains how to integrate Canon Gate into your own applications and systems. It assumes you are already familiar with the vocabulary in `CoreConcepts.md`.
 
-Instead, your application continues to own:
+## Integration Philosophy
 
-- proposal generation
-- business logic
-- downstream systems
-- credentials
-- execution
+Canon Gate is not a replacement for your application; it is a deterministic governance layer that sits in the "Strong Middle" between your application's intent and its execution.
 
-Canon Gate provides:
+A successful integration preserves the following ownership boundaries:
 
-- policy evaluation
-- execution authorization
-- structured audit generation
+-   **Your Application Owns:**
+    -   Proposal Generation & Orchestration
+    -   Business Logic & Downstream Systems
+    -   Credentials & Execution
 
-Adapters connect these two responsibilities.
+-   **Canon Gate Owns:**
+    -   Runtime Discovery & Runtime Enforcement
+    -   Policy Evaluation & Execution Authorization
+    -   `GateDecision` Generation
 
-Once Canon Gate approves an ActionProposal, it invokes your adapter.
+**Adapters** are the components that bridge this gap, allowing Canon Gate to authorize an action while your application's code handles the actual execution.
 
-Your adapter performs the real-world action using your application's existing systems and returns the execution result back to Canon Gate.
+## Integration Options
 
-Canon Gate then assembles the final GateDecision and returns it to the calling application.
+There are three primary patterns for integrating with Canon Gate.
 
----
+### 1. The Runtime Protocol (Recommended)
 
-There are two primary ways to integrate Canon Gate into an application or workflow.
+This is the primary, flagship integration model demonstrated by the repository. It is designed for agentic systems, workflow engines, and any application that needs to dynamically discover and adapt to policy at runtime.
 
-## 1. Via HTTP API
+The flow is orchestrated by a **Runtime Host**, which is part of your application, not Canon Gate.
 
-Run Canon Gate as a standalone service and interact with it through HTTP endpoints such as `/execute`.
+```text
+Human Objective
+      │
+      ▼
+Your Runtime Host
+      │
+      ▼
+GET /manifest (Runtime Discovery)
+      │
+      ▼
+ActionProposal
+      │
+      ▼
+POST /execute (Runtime Enforcement)
+      │
+      ▼
+GateDecision
+      │
+      ▼
+Your Application
+```
+In this pattern, your Runtime Host dynamically adapts to the `Runtime Contract` published by Canon Gate's `/manifest` endpoint. The reference `runtime_host.py` is one example of such a host; you are free to implement your own to fit your application's specific needs.
 
-This approach is useful for:
-- multi-service architectures
-- non-Python applications
-- centralized validation flows
-- audit-oriented orchestration systems
+### 2. Direct HTTP API
 
-*See the [Examples](./Examples.md) for more details.*
+You can interact with Canon Gate directly as a standard service-to-service integration. This involves calling its two core API endpoints:
+-   `GET /manifest`: To perform Runtime Discovery.
+-   `POST /execute`: To submit an `ActionProposal` for Runtime Enforcement.
 
----
+This approach is best for:
+-   Multi-service or microservice architectures.
+-   Non-Python applications.
+-   Centralized governance services that interact directly with Canon Gate over HTTP.
 
-## 2. As a Python Decorator
+*See `docs/Examples.md` for `curl` examples of this pattern.*
 
-For Python applications, Canon Gate provides the `@protected_by_canon_gate` decorator for lightweight in-process policy enforcement.
+### 3. Python Decorator
 
-This approach allows policy validation to be applied directly to Python execution flows before a protected function executes.
+For lightweight, in-process use cases within a Python application, Canon Gate provides the `@protected_by_canon_gate` decorator. This allows you to apply policy enforcement directly to a Python function.
 
 ```python
 @protected_by_canon_gate(action_type="run_special_report")
 def run_special_report(user_id: str):
     return {"status": "report generated"}
 ```
+This is the simplest integration path but is best suited for scenarios where the full orchestration capabilities of the Runtime Protocol are not required.
 
-When the wrapped function is called, Canon Gate:
+## Choosing an Integration Pattern
 
-* builds an `ActionProposal`
-* validates it against policy
-* allows the function to run if approved
-* returns a `GateDecision` describing the outcome
-
-This is useful when you want policy enforcement directly inside Python application logic without calling the HTTP API.
-
-The decorator is intended as a lightweight integration path. For richer structured request handling and audit logging, use the `/execute` API flow.
+| Integration      | Best For                                                              |
+| ---------------- | --------------------------------------------------------------------- |
+| Runtime Protocol | **Runtime orchestration, agentic systems, and dynamic workflows.**    |
+| HTTP API         | Service-to-service integrations and non-Python environments.          |
+| Python Decorator | Lightweight, in-process policy enforcement in Python applications.    |
 
 ---
-
-## State Management & Dependency Injection
-
-Do **NOT** use global mutable registries to register or access adapters. Canon Gate manages adapter state strictly through FastAPI's dependency injection system:
-
--   **Registration**: Adapters are registered dynamically on startup inside `main.py`'s `lifespan` context, then stored on `app.state.adapter_registry`.
--   **Access**: Endpoints obtain the active registry using the `get_adapter_registry` dependency:
-    ```python
-    @app.post("/execute")
-    def execute_endpoint(
-        proposal: ActionProposal,
-        adapter_registry: Annotated[Dict, Depends(get_adapter_registry)]
-    ):
-        return run_execute_flow(proposal, adapter_registry)
-    ```
-
-In test suites (`tests/`), use a `pytest` fixture with the `TestClient` context manager. This ensures the app's `lifespan` handler runs and populates the registry correctly for every test run.
+### Note for Contributors
+Internal implementation details, such as how Canon Gate manages adapter state, are documented in the `docs/Contributing.md` guide.

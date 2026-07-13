@@ -1,18 +1,18 @@
-# The Manifest
+# The Manifest (Runtime Contract)
 
-The `GET /manifest` endpoint provides a read-only mechanism that allows external systems (like LLM agents) to discover the current policy surface, including allowed actions, parameters, and constraints. This is a critical part of the Runtime Protocol, as it allows a client to dynamically adapt to the rules of the system before proposing an action.
+The `GET /manifest` endpoint provides a read-only capability that introduces Runtime Discovery. It publishes Canon Gate's machine-readable Runtime Contract, allowing external systems (including agents) to discover the current policy surface, including allowed actions, parameters, and constraints, before proposing an action. This is a critical part of the Runtime Protocol, as it allows any Runtime Host to dynamically adapt to Canon Gate's published execution contract before proposing an action.
 
 ## Runtime Discovery & Manifest Flow
 
 To avoid mixing documentation/metadata with governance logic in configuration files, Canon Gate uses an adapter-driven manifest flow:
 
 1.  **Adapters as Capability Sources**: Each adapter exposes a single `get_manifest() -> AdapterManifest` method. It defines the actions it supports, its human-readable description, and its required parameter structure by deriving details from its own inner **Pydantic parameter model** (e.g., `ScriptAdapterParameters`).
-2.  **Policies as Governance Sources**: TOML configuration files (`policy.toml` and `adapter_policy.toml`) define the rules (global list of allowed actions, allowed script scripts, forbidden SQL keywords).
+2.  **Policies as Governance Sources**: TOML configuration files (`policy.toml` and `adapter_policy.toml`) define the rules (global list of allowed actions, allowed scripts, forbidden SQL keywords).
 3.  **Manifest Builder (`generate_manifest`)**: The builder requests the capabilities from each adapter and layers on the policy constraints from configuration files, producing the final public `Manifest` returned by `GET /manifest`.
 
 ## Example Manifest Response
 
-A request to `GET /manifest` allows the Runtime Host to dynamically discover the current contract. The response will be a JSON object similar to this:
+A request to `GET /manifest` allows a Runtime Host to dynamically discover the current Runtime Contract. The response will be a JSON object similar to this:
 
 ```json
 {

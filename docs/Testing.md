@@ -1,14 +1,82 @@
-# Testing
+# Testing Guide
 
-Run:
+This document explains the purpose, organization, and philosophy of the Canon Gate test suite. Its goal is to help contributors validate their changes in a way that preserves the project's architectural integrity.
 
-```bash
-pytest
+## 1. Testing Philosophy
+The test suite is the primary mechanism for guaranteeing the correctness and stability of Canon Gate. It exists to verify:
+-   **Deterministic Policy Evaluation**: That the Ingress and Egress gates apply policy rules consistently and predictably.
+-   **Runtime Protocol Correctness**: That the interaction between the Runtime Host and Canon Gate adheres to the defined protocol.
+-   **Architectural Boundaries**: That the ownership boundaries between orchestration (Host), governance (Gate), and execution (Adapters) are strictly maintained.
+-   **Adapter Behavior**: That adapters correctly perform Egress validation and execute their downstream logic.
+-   **Regression Prevention**: That new changes do not break existing functionality or weaken architectural invariants.
+
+Contributors should view the test suite not as an obstacle to pass, but as a tool for validating that their changes are architecturally sound.
+
+## 2. Running the Test Suite
+
+Activate the project's virtual environment before running tests:
+
+**Windows (PowerShell)**
+```powershell
+.venv\Scripts\Activate.ps1
 ```
 
-The test suite covers:
+**macOS / Linux**
+```bash
+source .venv/bin/activate
+```
 
-* validation logic
-* execution flow
-* decorator integration
-* route registration
+Then execute the complete test suite:
+```bash
+python -m pytest
+```
+
+Running the suite from within the project's virtual environment ensures that the repository's pinned dependencies are used rather than packages installed globally on the system. It also ensures that the repository's root directory is added to Python's search path, preventing module import errors.
+
+
+## 3. Test Organization
+The `tests/` directory is organized by architectural component, with each file having a clear responsibility:
+
+-   `test_main.py`: Validates the primary API routes (`/execute`) and the overall request/response flow for both allowed and denied actions.
+-   `test_runtime_host.py`: A comprehensive suite for the reference **Runtime Host**. Validates the reference Runtime Host implementation, ensuring that it correctly consumes the Runtime Protocol from discovery through GateDecision presentation.
+-   `test_manifest.py`: Validates that the **Runtime Discovery** endpoint (`GET /manifest`) correctly generates the machine-readable `Runtime Contract`.
+-   `test_operator_console.py`: Validates the backend API for the **Operator Console**, ensuring session data is correctly received and served.
+-   `test_script_adapter.py`: Provides targeted validation for the **ScriptAdapter**, testing its specific Egress policy logic and error handling.
+-   `test_decorator.py`: Validates the lightweight, in-process `@protected_by_canon_gate` integration pattern.
+-   `test_validation.py`: Unit tests the core policy evaluation logic in isolation.
+-   `test_scripts.py`: Unit tests the individual helper scripts that adapters may call.
+
+## 4. Architectural Coverage
+The tests are designed to validate behavior across the entire **Runtime Enforcement** pipeline:
+
+```text
+Runtime Discovery (`test_manifest.py`)
+        │
+        ▼
+Runtime Enforcement (`test_main.py`)
+        │
+        ▼
+Ingress (`test_validation.py`)
+        │
+        ▼
+Egress (`test_script_adapter.py`)
+        │
+        ▼
+Adapter Execution (`test_script_adapter.py`)
+        │
+        ▼
+GateDecision (validated in multiple tests)
+```
+This structure ensures that testing is organized around architectural behavior rather than isolated implementation details wherever possible.
+
+## 5. Contributor Expectations
+-   **New Features Require Tests**: Any new feature, enhancement, or bug fix should be accompanied by tests that validate its correctness.
+-   **Preserve Existing Tests**: Tests should not be weakened or removed to make a change pass. If a test must be changed, the reasoning should be clearly justified.
+-   **Protect Invariants**: All changes must preserve the architectural invariants (e.g., Two-Phase Validation, ownership boundaries) protected by the test suite.
+
+## 6. Regression Philosophy
+For a "Strong Middle" governance tool like Canon Gate, preventing regressions in behavior is critical. The test suite is the primary safeguard for the project's core promises. It protects:
+-   **The Runtime Protocol contract**, ensuring that updates do not break compliant client implementations.
+-   **Deterministic policy enforcement**, ensuring that rules are always applied consistently.
+-   **The `GateDecision` schema**, ensuring that the immutable audit receipt remains a reliable source of truth.
+-   **Ownership boundaries**, preventing concerns like orchestration and execution from leaking into the governance core.

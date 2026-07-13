@@ -31,3 +31,23 @@ The best way to contribute is to find an area you can improve. Good places to st
 6.  Open a **Pull Request** from your fork to the main Canon Gate repository.
 
 We expect all contributors to engage in respectful and constructive collaboration. We look forward to your contributions!
+
+---
+## Internal Implementation: State Management
+
+For contributors working on the Canon Gate service itself, it is important to understand how internal state is managed.
+
+Do **NOT** use global mutable registries to register or access adapters. Canon Gate manages adapter state strictly through FastAPI's dependency injection system:
+
+-   **Registration**: Adapters are registered dynamically on startup inside `main.py`'s `lifespan` context, then stored on `app.state.adapter_registry`.
+-   **Access**: Endpoints obtain the active registry using the `get_adapter_registry` dependency:
+    ```python
+    @app.post("/execute")
+    def execute_endpoint(
+        proposal: ActionProposal,
+        adapter_registry: Annotated[Dict, Depends(get_adapter_registry)]
+    ):
+        return run_execute_flow(proposal, adapter_registry)
+    ```
+
+In test suites (`tests/`), use a `pytest` fixture with the `TestClient` context manager. This ensures the app's `lifespan` handler runs and populates the registry correctly for every test run.

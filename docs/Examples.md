@@ -1,42 +1,28 @@
-# Examples: API and Policy Testing
+# Examples: Experiencing Canon Gate
 
-Canon Gate can be used directly via API.
+This document demonstrates the primary ways Canon Gate can be explored, evaluated, and integrated. It assumes you are familiar with the `CoreConcepts.md` glossary and focuses on architectural behavior rather than implementation.
 
-## 1. Configure Policies
-
-### `policy.toml` (Ingress Policy)
-
-Defines which action types are allowed:
-
-```toml
-[actions]
-allowed = ["run_query", "generate_report", "execute_script"]
-```
+For details on policy configuration, see `docs/Configuration.md`.
 
 ---
+## Example 1 — The Runtime Protocol (Recommended)
+This is the **flagship demonstration** of the repository. It demonstrates the complete, end-to-end `Runtime Protocol` in action, illustrating how an external **Runtime Host** discovers policy, orchestrates an LLM, and submits an `ActionProposal` for governance.
 
-### `adapter_policy.toml` (Egress Policy)
+This experience demonstrates:
+-   `Runtime Discovery` (`GET /manifest`)
+-   `Runtime Enforcement` (`POST /execute`)
+-   `Runtime Host` orchestration
+-   Observation via the `Operator Console`
+-   `GateDecision` generation for both `Allowed` and `Denied` scenarios
 
-Defines adapter-specific constraints:
-
-```toml
-[run_query_adapter]
-forbidden_keywords = ["delete", "drop", "insert", "update"]
-
-[execute_script_adapter]
-allowed_scripts = ["health_check", "backup"]
-```
+The recommended way to experience this is by following the "Golden Path" walkthrough in the main `README.md`. This is the canonical first experience for any new user.
 
 ---
+## Example 2 — Direct HTTP API Interaction
+For service-to-service integrations, testing, or building custom runtimes, you can interact directly with Canon Gate's HTTP API. These examples demonstrate the core architectural outcomes of the `Runtime Enforcement` pipeline.
 
-## 2. Send Test Requests
-
-<details>
-<summary>▶️ View API examples (allowed / blocked)</summary>
-
-### ✅ Allowed (passes ingress + egress)
-
-This example uses the `ScriptAdapter` to run an allowed script (`health_check`).
+### ✅ Allowed Request (Ingress + Egress Pass)
+This example demonstrates a perfect "happy path." The `ActionProposal` is allowed by the global Ingress policy (`policy.toml`) and then successfully passes the fine-grained parameter validation at the adapter's Egress gate (`adapter_policy.toml`).
 
 ```bash
 curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{
@@ -46,11 +32,8 @@ curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -
 }'
 ```
 
----
-
-### ❌ Blocked at Ingress
-
-This example proposes `"send_email"`, which fails Ingress validation because it is not in the `allowed` list inside `policy.toml`. The adapter is never reached.
+### ❌ Denied at Ingress
+This example demonstrates a global policy block. The `ActionProposal` is immediately rejected because its action type (`send_email`) is not in the `allowed` list in `policy.toml`. The request never reaches the adapter.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{
@@ -60,11 +43,8 @@ curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -
 }'
 ```
 
----
-
-### ❌ Blocked at Egress
-
-This example proposes `"execute_script"` with `"script_name": "shutdown"`. This passes Ingress validation but is rejected inside the `ScriptAdapter` during Egress validation because `"shutdown"` is not in the `allowed_scripts` list inside `adapter_policy.toml`. Execution is prevented.
+### ❌ Denied at Egress
+This example demonstrates an adapter-level policy block. The action type (`execute_script`) is permitted by the global Ingress policy, but the adapter rejects the specific parameters. The `ScriptAdapter`'s Egress validation determines that `"shutdown"` is not in its `allowed_scripts` list from `adapter_policy.toml`. Execution is prevented.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{
@@ -75,22 +55,20 @@ curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -
 ```
 
 ---
+## Example 3 — Execution Failure
+This example demonstrates a critical architectural distinction: an action that is **allowed by policy** but **fails during execution**. This is fundamentally different from a policy denial.
 
-### ⚠️ Testing Execution Failures
-
-This example uses the `fail.py` script to demonstrate how Canon Gate reports an execution failure. The action is **allowed** by policy (Ingress and Egress), but the script itself fails. Canon Gate catches this and reports it in the final `GateDecision`.
-
-*(Note: `"fail"` must be in the `allowed_scripts` list in `adapter_policy.toml` for this to pass Egress validation.)*
+Here, the policy permits the action, but the script itself exits with an error. Canon Gate correctly captures this failure state in the final `GateDecision`.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{
   "action": "execute_script",
-  "reason": "Testing the system s failure reporting.",
+  "reason": "Testing the system's failure reporting.",
   "parameters": { "script_name": "fail" }
 }'
 ```
 
-The resulting `GateDecision` will indicate that the action was `allowed`, but the execution `status` is `"failed"`. The `stderr` from the script is captured and included in the result.
+The resulting `GateDecision` shows `allowed: true`, but the `execution` block clearly reports `"status": "failed"`, along with the captured `stderr` and non-zero `exit_code`.
 
 ```json
 {
@@ -109,16 +87,10 @@ The resulting `GateDecision` will indicate that the action was `allowed`, but th
 }
 ```
 
-</details>
-
 ---
+## Example 4 — Interactive Demo UI (Secondary)
+The repository includes a lightweight, interactive web UI for quick experimentation.
 
-## 3. Secondary Example: Interactive Web UI
+-   **Access:** `http://127.0.0.1:8000/demo_ui`
 
-The repository includes a simple, interactive web demonstration at the `/demo_ui` endpoint. This UI allows you to submit a free-form text prompt, which is then used to generate and execute an `ActionProposal`.
-
-It is a simplified example of the HTTP API and is useful for quick, interactive testing, but the **Runtime Host is the canonical, flagship demonstration** of Canon Gate's capabilities.
-
-To use it:
-1. Run the Canon Gate server.
-2. Navigate to `http://127.0.0.1:8000/demo_ui` in your browser.
+This UI demonstrates the direct HTTP API but does **not** demonstrate the complete `Runtime Protocol`. It is a simple front-end for submitting proposals and viewing the resulting `GateDecision` and is intended for experimentation rather than as a canonical demonstration of Canon Gate's architecture.
