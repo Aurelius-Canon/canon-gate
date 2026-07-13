@@ -1,6 +1,6 @@
 # Canon Gate
 
-Canon Gate is a reference implementation of a policy-enforced execution layer designed to sit between systems that generate structured actions (like LLMs) and the systems that execute them. It provides a deterministic governance layer to ensure that all actions are validated against a clear policy before they are performed.
+Canon Gate is a reference implementation of a policy-enforced execution layer designed to sit between systems that generate structured actions (including agents, automation workflows, and other upstream runtimes) and the systems that execute them. It provides a deterministic governance layer to ensure that all actions are validated against a clear policy before they are performed.
 
 ## Why does it exist?
 
@@ -8,7 +8,7 @@ As AI-driven and autonomous systems become more capable, the need for a "strong 
 
 ## How do I experience it? (The Golden Path)
 
-The best way to experience Canon Gate is to run the flagship demonstration, which shows how an external **Runtime Host** uses the **Runtime Protocol** to have its actions governed by Canon Gate. You will observe this entire process live in the **Operator Console**.
+The recommended first experience of Canon Gate is to run the flagship demonstration, which shows how an external **Runtime Host** uses the **Runtime Protocol** to have its actions governed by Canon Gate. You will observe this entire process live in the **Operator Console**.
 
 This journey has two parts: an **"Allowed"** scenario and a **"Denied"** scenario.
 
@@ -68,10 +68,25 @@ This is the core value of Canon Gate: deterministic governance of agentic behavi
 
 ## Where do I learn more?
 
-Now that you have seen Canon Gate in action, you can explore the documentation to understand it more deeply. We recommend the following learning path:
+Now that you have seen Canon Gate in action, explore the documentation to understand its architecture, configure and extend its capabilities, or begin contributing to the project.
 
-1.  **[Core Concepts](./docs/CoreConcepts.md)**: A glossary to establish a shared vocabulary.
-2.  **[Runtime Protocol](./docs/RuntimeProtocol.md)**: A detailed explanation of the "how-it-works" for the demo you just ran.
-3.  **[Architecture](./docs/Architecture.md)**: A deeper dive into the system's design principles.
-4.  **[Adapters](./docs/Adapters.md)**: The guide for extending Canon Gate to connect it to your own tools.
-5.  **[Contributing](./docs/Contributing.md)**: Learn how you can help improve the project.
+### 🧠 Learn the Architecture
+These documents establish the core vocabulary, protocol interactions, runtime contracts, and design principles of the framework:
+-   **[Core Concepts](./docs/CoreConcepts.md)**: The canonical glossary defining the system's core terminology.
+-   **[Runtime Protocol](./docs/RuntimeProtocol.md)**: The sequential interaction flow between the Runtime Host and Canon Gate.
+-   **[Manifest](./docs/Manifest.md)**: How Canon Gate exposes its policy surface for dynamic `Runtime Discovery`.
+-   **[Architecture](./docs/Architecture.md)**: A deeper dive into the "Strong Middle" and `Two-Phase Validation` design.
+
+### 🔌 Build with Canon Gate
+These documents explain how to configure, integrate, extend, observe, and experiment with Canon Gate:
+-   **[Configuration](./docs/Configuration.md)**: How to configure Ingress policies (`policy.toml`) and Egress policies (`adapter_policy.toml`).
+-   **[Integration Guide](./docs/IntegrationGuide.md)**: The primary patterns for connecting Canon Gate to your own applications.
+-   **[Adapters](./docs/Adapters.md)**: The guide for writing custom, schema-driven execution adapters.
+-   **[Examples](./docs/Examples.md)**: A guide to the primary ways to experience, evaluate, and test the HTTP API.
+-   **[Operator Console](./docs/OperatorConsole.md)**: The reference workspace for observing protocol execution.
+
+### 🤝 Contribute
+These documents explain how contributors should validate changes and participate in active development:
+-   **[Testing Guide](./docs/Testing.md)**: How to activate the virtual environment and validate changes using `pytest`.
+-   **[Contributing](./docs/Contributing.md)**: The contribution philosophy, development workflows, and internal state guidelines.
+
