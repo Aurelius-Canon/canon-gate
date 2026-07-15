@@ -16,7 +16,7 @@ You **MUST** adhere to these architectural principles at all times.
 - **Separation of Concerns is Critical**: The repository is divided into three distinct responsibilities. Do not mix them.
   - **`canon_gate/` (Governance)**: Owns policy enforcement.
   - **`runtime_host/` (Orchestration)**: Owns the client-side protocol and reasoning engine interaction.
-  - **`operator_console/` (Observation)**: Owns operational UI and data presentation.
+  - **`operator_console/` (Observation)**: Owns the operational UI and the persistence layer for session data.
 
 - **The Runtime Protocol is Immutable**: The interaction flow between the Runtime Host and Canon Gate is fixed. Do not alter the protocol steps.
   - *See [docs/RuntimeProtocol.md](./docs/RuntimeProtocol.md) for the full protocol.*

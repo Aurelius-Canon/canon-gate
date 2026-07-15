@@ -38,9 +38,9 @@ Running the suite from within the project's virtual environment ensures that the
 The `tests/` directory is organized by architectural component, with each file having a clear responsibility:
 
 -   `test_main.py`: Validates the primary API routes (`/execute`) and the overall request/response flow for both allowed and denied actions.
--   `test_runtime_host.py`: A comprehensive suite for the reference **Runtime Host**. Validates the reference Runtime Host implementation, ensuring that it correctly consumes the Runtime Protocol from discovery through GateDecision presentation.
+-   `test_runtime_host.py`: A comprehensive suite for the reference **Runtime Host**. It validates the full end-to-end orchestration logic by mocking external boundaries (APIs, CLI) and asserting the integrity of the final `RuntimeSession` object. This includes verifying the session metadata (`runtime_identifier`, `manifest_hash`), the correctness of the generated `timeline` for both allowed and denied scenarios, and the precise interpretation of `GateDecision` `failed_checks` to distinguish between Ingress and Egress validation failures.
 -   `test_manifest.py`: Validates that the **Runtime Discovery** endpoint (`GET /manifest`) correctly generates the machine-readable `Runtime Contract`.
--   `test_operator_console.py`: Validates the backend API for the **Operator Console**, ensuring session data is correctly received and served.
+-   `test_operator_console.py`: Validates the backend API for the **Operator Console**. It uses a temporary directory and `monkeypatch` to test the file-based persistence layer, ensuring that `RuntimeSession` objects are correctly written, retrieved by ID, and listed in the correct most-recent-first order.
 -   `test_script_adapter.py`: Provides targeted validation for the **ScriptAdapter**, testing its specific Egress policy logic and error handling.
 -   `test_decorator.py`: Validates the lightweight, in-process `@protected_by_canon_gate` integration pattern.
 -   `test_validation.py`: Unit tests the core policy evaluation logic in isolation.

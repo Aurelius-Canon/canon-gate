@@ -13,9 +13,9 @@
             --text-secondary: #6c757d;
             --header-bg: #343a40;
             --header-border: #495057;
-            --status-allowed: #28a745;
-            --status-denied: #dc3545;
-            --status-failed: #ffc107;
+            --status-success: #28a745;
+            --status-failure: #dc3545;
+            --status-inprogress: #007bff;
             --pre-bg: #e9ecef;
             --hover-bg: #f1f3f5;
         }
@@ -30,11 +30,12 @@
         ul#session-list li { padding: 1rem; border-bottom: 1px solid #e9ecef; cursor: pointer; transition: background-color 0.2s ease; }
         ul#session-list li:hover { background-color: var(--hover-bg); }
         ul#session-list li.selected { background-color: var(--pre-bg); }
-        .status { font-weight: bold; padding: 0.2em 0.6em; border-radius: 4px; color: white; font-size: 0.9em; }
-        .status-Allowed { background-color: var(--status-allowed); }
-        .status-Denied { background-color: var(--status-denied); }
-        .status-Failed { background-color: var(--status-failed); }
-        pre { background-color: var(--pre-bg); padding: 1rem; border-radius: 6px; white-space: pre-wrap; word-wrap: break-word; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace; font-size: 0.875em; margin-top: 0.5rem; }
+        .status { font-weight: bold; padding: 0.2em 0.6em; border-radius: 4px; color: white; font-size: 0.9em; text-transform: capitalize; }
+        .status-success, .status-Allowed, .status-Completed, .status-Passed { background-color: var(--status-success); }
+        .status-failure, .status-Denied, .status-Failed { background-color: var(--status-failure); }
+        .status-in_progress, .status-In-Progress { background-color: var(--status-inprogress); }
+        .status-Skipped { background-color: var(--text-secondary); }
+        pre { background-color: var(--pre-bg); padding: 1rem; border-radius: 6px; white-space: pre-wrap; word-wrap: break-word; font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace; font-size: 0.875em; margin-top: 0.5rem; max-height: 400px; overflow-y: auto;}
         .detail-section { margin-bottom: 2.5rem; }
         .placeholder { color: var(--text-secondary); text-align: center; padding-top: 5rem; }
         details { border: 1px solid var(--border-color); border-radius: 6px; margin-top: 1rem; }
@@ -42,6 +43,9 @@
         summary:hover { background-color: var(--pre-bg); }
         .summary-grid { display: grid; grid-template-columns: 200px 1fr; gap: 0.5rem 1rem; }
         .summary-grid strong { color: var(--text-secondary); }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--background-light); }
     </style>
 </head>
 <body>
@@ -70,18 +74,29 @@
             const placeholderText = document.getElementById('placeholder-text');
             const refreshBtn = document.getElementById('refresh-btn');
 
+            let sessionsCache = [];
             let activeSessionId = null;
 
             async function fetchSessions() {
                 try {
                     const response = await fetch('/console/sessions');
                     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-                    const sessions = await response.json();
-                    renderSessionList(sessions);
+                    sessionsCache = await response.json();
+                    renderSessionList(sessionsCache);
                 } catch (error) {
                     console.error("Failed to fetch sessions:", error);
                     sessionList.innerHTML = '<li>Error loading sessions.</li>';
                 }
+            }
+            
+            function getOverallStatus(session) {
+                if (!session.end_time) return { text: 'In-Progress', css: 'In-Progress' };
+                if (session.final_gate_decision) {
+                    return session.final_gate_decision.allowed ? 
+                           { text: 'Allowed', css: 'Allowed' } : 
+                           { text: 'Denied', css: 'Denied' };
+                }
+                return { text: 'Failed', css: 'failure' };
             }
 
             function renderSessionList(sessions) {
@@ -95,13 +110,15 @@
                     li.dataset.sessionId = session.session_id;
                     if (session.session_id === activeSessionId) li.classList.add('selected');
                     
+                    const status = getOverallStatus(session);
+
                     li.innerHTML = `
-                        <strong>Objective:</strong> ${session.objective}<br>
-                        <small>ID: ${session.session_id}</small><br>
-                        <span class="status status-${session.status}">${session.status}</span>
+                        <strong>Objective:</strong> ${session.human_objective}<br>
+                        <small>Runtime: ${session.runtime_identifier} | ID: ${session.session_id.substring(0,8)}</small><br>
+                        <span class="status status-${status.css}">${status.text}</span>
                     `;
                     li.addEventListener('click', () => {
-                        fetchSessionDetails(session.session_id);
+                        renderSessionDetails(session.session_id);
                         document.querySelectorAll('#session-list li').forEach(item => item.classList.remove('selected'));
                         li.classList.add('selected');
                     });
@@ -109,40 +126,65 @@
                 });
             }
 
-            async function fetchSessionDetails(sessionId) {
-                try {
-                    const response = await fetch(`/console/sessions/${sessionId}`);
-                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-                    const session = await response.json();
-                    activeSessionId = sessionId;
-                    renderSessionDetails(session);
-                } catch (error) {
-                    console.error(`Failed to fetch details for session ${sessionId}:`, error);
-                    sessionDetailContent.innerHTML = '<p>Error loading session details.</p>';
+            function renderSessionDetails(sessionId) {
+                const session = sessionsCache.find(s => s.session_id === sessionId);
+                if (!session) {
+                    console.error(`Session with ID ${sessionId} not found in cache.`);
+                    return;
                 }
-            }
 
-            function renderSessionDetails(session) {
+                activeSessionId = sessionId;
                 placeholderText.style.display = 'none';
                 sessionDetailContent.style.display = 'block';
 
-                const decision = session.gate_decision || {};
-                const proposal = session.final_proposal || {};
-                const execution = decision.execution || {};
+                const status = getOverallStatus(session);
+                const decision = session.final_gate_decision || {};
+                const proposal = session.final_action_proposal || {};
+
+                let duration = 'N/A';
+                if (session.start_time && session.end_time) {
+                    const start = new Date(session.start_time);
+                    const end = new Date(session.end_time);
+                    duration = `${((end - start) / 1000).toFixed(2)}s`;
+                }
 
                 const summaryHtml = `
                     <div class="summary-grid">
-                        <strong>Session Status:</strong> <span class="status status-${session.status}">${session.status}</span>
-                        <strong>Human Objective:</strong> <span>${session.objective}</span>
-                        <strong>Action:</strong> <span>${proposal.action || 'N/A'}</span>
-                        <strong>Adapter:</strong> <span>${decision.execution ? 'execute_script_adapter' : 'N/A'}</span>
-                        <strong>Gate Decision:</strong> <span class="status status-${decision.allowed ? 'Allowed' : 'Denied'}">${decision.allowed ? 'Allowed' : 'Denied'}</span>
-                        <strong>Execution Status:</strong> <span>${execution.status || 'Not Executed'}</span>
+                        <strong>Overall Status:</strong> <span class="status status-${status.css}">${status.text}</span>
+                        <strong>Human Objective:</strong> <span>${session.human_objective}</span>
+                        <strong>Runtime:</strong> <span>${session.runtime_identifier} v${session.runtime_version || 'N/A'}</span>
+                        ${session.actor_identifier ? `<strong>Actor:</strong> <span>${session.actor_identifier}</span>` : ''}
+                        <strong>Session ID:</strong> <span>${session.session_id}</span>
+                        <strong>Duration:</strong> <span>${duration}</span>
+                        <strong>Start Time:</strong> <span>${new Date(session.start_time).toLocaleString()}</span>
+                        <strong>Manifest Hash:</strong> <span>${session.manifest_hash ? session.manifest_hash.substring(0,16) + '...' : 'N/A'}</span>
                         <strong>Decision ID:</strong> <span>${decision.decision_id || 'N/A'}</span>
-                        <strong>Timestamp:</strong> <span>${new Date(session.start_time).toLocaleString()}</span>
                     </div>
                 `;
 
+                const timelineHtml = `
+                    <table id="timeline-table">
+                        <thead>
+                            <tr>
+                                <th>Stage</th>
+                                <th>Status</th>
+                                <th>Timestamp</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${(session.timeline_events || []).map(event => `
+                                <tr>
+                                    <td>${event.stage}</td>
+                                    <td><span class="status status-${event.status}">${event.status}</span></td>
+                                    <td>${new Date(event.timestamp).toLocaleTimeString()}</td>
+                                    <td>${event.details ? `<pre>${JSON.stringify(event.details, null, 2)}</pre>` : ''}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                
                 const decisionJsonHtml = decision ? `<pre>${JSON.stringify(decision, null, 2)}</pre>` : '<pre>Not available.</pre>';
                 const proposalJsonHtml = proposal ? `<pre>${JSON.stringify(proposal, null, 2)}</pre>` : '<pre>Not available.</pre>';
 
@@ -151,11 +193,15 @@
                         <h2>Session Summary</h2>
                         ${summaryHtml}
                     </div>
+                    <div class="detail-section">
+                        <h2>Protocol Timeline</h2>
+                        ${timelineHtml}
+                    </div>
                     <details>
                         <summary>Final Gate Decision</summary>
                         ${decisionJsonHtml}
                     </details>
-                    <details>
+                    <details open>
                         <summary>Final Action Proposal</summary>
                         ${proposalJsonHtml}
                     </details>

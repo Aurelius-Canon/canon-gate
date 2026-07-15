@@ -5,67 +5,87 @@ The backend service for the Operator Console.
 This module provides the API endpoints for the Operator Console to observe
 Runtime Protocol sessions. It receives completed session data from the
 Runtime Host and serves it to the frontend UI.
+
+Persistence is handled by storing each session as a separate JSON file.
 """
-from fastapi import APIRouter, FastAPI, Request, HTTPException
-from pydantic import BaseModel, Field
-from typing import List, Dict, Any, Optional
-import uuid
+from fastapi import APIRouter, Request, HTTPException
+from typing import List
+from pathlib import Path
+import json
 
-# --- Data Models ---
+from .models import RuntimeSession
 
-class OperatorSession(BaseModel):
-    """
-    Represents the full, end-to-end lifecycle of a single objective,
-    as orchestrated by the Runtime Host.
-    """
-    session_id: uuid.UUID = Field(..., description="The unique identifier for the session.")
-    objective: str = Field(..., description="The initial high-level objective from the user.")
-    final_proposal: Optional[Dict[str, Any]] = Field(None, description="The final ActionProposal submitted to Canon Gate.")
-    gate_decision: Optional[Dict[str, Any]] = Field(None, description="The final GateDecision received from Canon Gate.")
-    status: str = Field("In-Progress", description="The current status of the session (e.g., In-Progress, Denied, Allowed, Failed).")
-    start_time: str = Field(..., description="The ISO 8601 timestamp when the session started.")
-    end_time: Optional[str] = Field(None, description="The ISO 8601 timestamp when the session ended.")
-
+# --- Configuration ---
+SESSIONS_DIR = Path("sessions")
+MAX_SESSIONS_TO_RETURN = 20
 
 # --- API Router ---
-
 router = APIRouter()
 
 @router.post("/console/sessions", status_code=202)
-async def receive_session(session: OperatorSession, request: Request):
+async def receive_session(session: RuntimeSession):
     """
-    Receives a completed OperatorSession from a Runtime Host and adds it
-    to the in-memory store.
+    Receives a completed RuntimeSession from a Runtime Host and saves it
+    to the filesystem as a JSON file.
     """
-    # In a real application, you might use a proper database.
-    # For this reference implementation, we use a simple in-memory list.
-    session_store: List[OperatorSession] = request.app.state.operator_sessions
-
-    # Add the new session to the top of the list
-    session_store.insert(0, session)
-
-    # Keep only the last 20 sessions to prevent memory bloat
-    if len(session_store) > 20:
-        session_store.pop()
+    file_path = SESSIONS_DIR / f"{session.session_id}.json"
+    try:
+        # Use model_dump_json for direct, efficient serialization
+        file_path.write_text(session.model_dump_json(indent=2))
+    except IOError as e:
+        # Handle potential file system errors
+        raise HTTPException(status_code=500, detail=f"Failed to write session file: {e}")
 
     return {"status": "session received"}
 
 
-@router.get("/console/sessions", response_model=List[OperatorSession])
-async def get_sessions(request: Request):
+@router.get("/console/sessions", response_model=List[RuntimeSession])
+async def get_sessions():
     """
-    Returns a list of the most recent operator sessions.
+    Returns a list of the most recent operator sessions by reading from
+    the filesystem.
     """
-    return request.app.state.operator_sessions
+    try:
+        # List all .json files in the sessions directory
+        session_files = sorted(
+            SESSIONS_DIR.glob("*.json"),
+            key=lambda f: f.stat().st_mtime,
+            reverse=True
+        )
+
+        sessions: List[RuntimeSession] = []
+        for file_path in session_files[:MAX_SESSIONS_TO_RETURN]:
+            try:
+                # The frontend only needs the list, so no need to parse JSON here.
+                # Let's read and parse to validate the model.
+                sessions.append(RuntimeSession.model_validate_json(file_path.read_text()))
+            except Exception:
+                # Skip corrupted or invalid session files
+                continue
+        
+        return sessions
+
+    except IOError as e:
+        raise HTTPException(status_code=500, detail=f"Failed to read sessions directory: {e}")
 
 
-@router.get("/console/sessions/{session_id}", response_model=OperatorSession)
-async def get_session_by_id(session_id: uuid.UUID, request: Request):
+@router.get("/console/sessions/{session_id}", response_model=RuntimeSession)
+async def get_session_by_id(session_id: str):
     """
-    Returns the full details for a single operator session by its ID.
+    Returns the full details for a single operator session by its ID
+    by reading the corresponding JSON file.
     """
-    session_store: List[OperatorSession] = request.app.state.operator_sessions
-    for session in session_store:
-        if session.session_id == session_id:
-            return session
-    raise HTTPException(status_code=404, detail="Session not found")
+    # Basic security check to prevent path traversal
+    if "/" in session_id or "\\" in session_id:
+        raise HTTPException(status_code=400, detail="Invalid session ID format.")
+
+    file_path = SESSIONS_DIR / f"{session_id}.json"
+
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    try:
+        # model_validate_json is a robust way to parse and validate
+        return RuntimeSession.model_validate_json(file_path.read_text())
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to read or parse session file: {e}")

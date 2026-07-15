@@ -72,8 +72,11 @@ def create_app(env: str | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         # Create the adapter registry on startup and store it in the app state
         app.state.adapter_registry = register_adapters()
-        app.state.operator_sessions = []
-        
+
+        # Ensure the directory for operator sessions exists
+        sessions_dir = Path("sessions")
+        sessions_dir.mkdir(exist_ok=True)
+
         environment = os.getenv("CANON_GATE_ENV", "production")
         startup_log_data = {
             "event": "service_startup",
