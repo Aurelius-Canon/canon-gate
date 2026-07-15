@@ -65,7 +65,7 @@ The key data structures that flow through the system.
 
 #### RuntimeSession
 -   **What is it?** A first-class architectural object that records the complete, end-to-end lifecycle of a single Runtime Protocol execution. It contains metadata like the `runtime_identifier`, `human_objective`, and a detailed `timeline` of events.
--   **Who owns it?** The Runtime Host. The session object is created, managed, and ultimately stored via the Operator Console by the host. Canon Gate has no awareness of it.
+-   **Who owns it?** The Runtime Host. The reference Operator Console receives, persists, and visualizes these sessions. Canon Gate has no awareness of them.
 -   **Why does it exist?** To provide a canonical, structured record for observing and auditing the entire orchestration flow, not just the final enforcement decision.
 
 ---

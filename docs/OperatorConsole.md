@@ -15,7 +15,7 @@ Its purpose is to make the abstract flow of the Runtime Protocol concrete, inspe
 
 The console presents a list of **Runtime Sessions**. Each session is a first-class architectural object that represents a single, complete execution of the protocol, from a human's objective to a final `GateDecision`.
 
-The Runtime Host generates this session object, and the Operator Console provides the interface for storing and viewing it. The console's backend uses a lightweight, file-based persistence layer, saving each session as a JSON file in the `/sessions` directory.
+The Runtime Host generates this session object, and the reference Operator Console provides the interface for storing and viewing it. The console's backend uses a lightweight, file-based persistence layer, saving each session as a JSON file in the `/sessions` directory.
 
 ## What it Shows
 
