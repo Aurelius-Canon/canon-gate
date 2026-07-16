@@ -21,7 +21,7 @@ def test_read_main(client: TestClient):
     assert response.status_code == 200
     assert response.json() == {
         "message": "Canon Gate Framework running (Development Mode)",
-        "endpoints": ["/sanitize", "/validate_output", "/execute", "/manifest"],
+        "endpoints": ["/validate_output", "/execute", "/manifest"],
         "demo_endpoints": ["/ui/instruct"],
         "interactive_demo": "/demo_ui",
         "operator_console": "/console",

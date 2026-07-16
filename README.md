@@ -12,6 +12,27 @@ The recommended first experience of Canon Gate is to run the flagship demonstrat
 
 This journey has two parts: an **"Allowed"** scenario and a **"Denied"** scenario.
 
+### Reference Demonstration
+
+To keep Canon Gate itself incredibly lightweight and unopinionated, the demonstration separates the core governance service from the reasoning engine:
+
+*   **Reasoning Engine:** Gemini CLI
+*   **Purpose:** Demonstrates one possible Runtime Host implementation.
+*   **Replaceable?** Yes. Canon Gate never communicates directly with a reasoning engine. It governs the structured `ActionProposal` produced upstream. Any system capable of producing a valid `ActionProposal` may replace the reasoning engine.
+
+#### Component Requirements Matrix
+
+| Component          |  Canon Gate  | Reference Demo |
+| ------------------ | :----------: | :------------: |
+| Canon Gate Service |      ✅     |        ✅       |
+| Operator Console   |   Optional   |        ✅       |
+| Runtime Host       |   Optional   |        ✅       |
+| Gemini CLI         | Not Required |        ✅       |
+| Node.js            | Not Required |        ✅       |
+
+Note: Gemini CLI and Node.js are only required for the reference Runtime Host demonstration. Canon Gate itself is reasoning-engine agnostic and can be integrated with any system capable of producing a valid `ActionProposal`.
+---
+
 ### Step 1 — Install Dependencies
 
 ```bash

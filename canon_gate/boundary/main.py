@@ -11,7 +11,6 @@ from fastapi import Depends, FastAPI, Request, status
 from fastapi.responses import JSONResponse, FileResponse
 
 # --- Core Imports ---
-from canon_gate.core.sanitize import SanitizeRequest, sanitize_text
 from canon_gate.core.policy import validate_agent_output
 from canon_gate.core.models import ActionProposal, GateDecision, Manifest
 from canon_gate.core.adapters import BaseAdapter
@@ -102,7 +101,7 @@ def create_app(env: str | None = None) -> FastAPI:
     def root() -> dict:
         endpoints = {
             "message": "Canon Gate Framework operational.",
-            "endpoints": ["/sanitize", "/validate_output", "/execute", "/manifest"],
+            "endpoints": ["/validate_output", "/execute", "/manifest"],
         }
         if actual_env == "development":
             endpoints["message"] = "Canon Gate Framework running (Development Mode)"
