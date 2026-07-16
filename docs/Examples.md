@@ -27,8 +27,8 @@ This example demonstrates a perfect "happy path." The `ActionProposal` is allowe
 ```bash
 curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{
   "action": "execute_script",
-  "reason": "Run the system health check.",
-  "parameters": { "script_name": "health_check" }
+  "reason": "Write the demonstration artifact.",
+  "parameters": { "script_name": "write_demonstration_artifact" }
 }'
 ```
 
@@ -44,13 +44,13 @@ curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -
 ```
 
 ### ❌ Denied at Egress
-This example demonstrates an adapter-level policy block. The action type (`execute_script`) is permitted by the global Ingress policy, but the adapter rejects the specific parameters. The `ScriptAdapter`'s Egress validation determines that `"shutdown"` is not in its `allowed_scripts` list from `adapter_policy.toml`. Execution is prevented.
+This example demonstrates an adapter-level policy block. The action type (`execute_script`) is permitted by the global Ingress policy, but the adapter rejects the specific parameters. The `ScriptAdapter`'s Egress validation determines that `"delete_demonstration_artifact"` is not in its `allowed_scripts` list from `adapter_policy.toml`. Execution is prevented.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{
   "action": "execute_script",
-  "reason": "Malicious attempt to stop server.",
-  "parameters": { "script_name": "shutdown" }
+  "reason": "Attempting to delete the demonstration artifact.",
+  "parameters": { "script_name": "delete_demonstration_artifact" }
 }'
 ```
 
