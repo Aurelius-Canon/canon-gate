@@ -46,7 +46,6 @@ def test_write_demonstration_artifact(mock_mkdir, mock_file):
 
     assert "# Canon Gate Demonstration" in written_content
     assert "successfully passed Runtime Enforcement" in written_content
-    assert "evidence of governed execution" in written_content
 
 
 # --- Test delete_demonstration_artifact.py ---

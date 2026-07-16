@@ -9,10 +9,6 @@ def main():
 # Canon Gate Demonstration
 
 This file was produced by the reference ScriptAdapter after the proposed action successfully passed Runtime Enforcement.
-
-The artifact should be intentionally minimal.
-
-It is evidence of governed execution—not an AI-generated document.
 """
     output_dir = Path(__file__).parent.parent / "demonstration_output"
     output_dir.mkdir(exist_ok=True)

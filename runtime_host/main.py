@@ -170,10 +170,13 @@ def process_gate_decision(session: RuntimeSession, decision: dict):
         session.execution_result = decision["execution"]
         execution_status = decision["execution"]["status"]
         
+        # Extract the raw process output details for a cleaner display, falling back if not present
+        execution_details = decision["execution"].get("data", {}).get("output") or decision["execution"]
+        
         if execution_status == "succeeded":
-            add_event(session, "Canon Gate: Adapter Execution", "Completed")
+            add_event(session, "Canon Gate: Adapter Execution", "Completed", details=execution_details)
         else:
-            add_event(session, "Canon Gate: Adapter Execution", "Failed", details={"message": decision["execution"]["message"]})
+            add_event(session, "Canon Gate: Adapter Execution", "Failed", details=execution_details)
     else:
         # This is a fallback case, implying a denial without a specific egress fail.
         # This can happen if, for example, an adapter was not found.
