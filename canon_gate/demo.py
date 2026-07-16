@@ -50,6 +50,16 @@ def run_full_demo():
     """
     _print_header()
 
+    # Pre-demo Cleanup: Ensure a clean state so the demonstration is repeatable
+    artifact_path = Path("demonstration_output/canon_gate_demonstration.md")
+    if artifact_path.exists():
+        artifact_path.unlink()
+        try:
+            if artifact_path.parent.exists() and not any(artifact_path.parent.iterdir()):
+                artifact_path.parent.rmdir()
+        except OSError:
+            pass
+
     print("Checking if Canon Gate server is running...")
     if not _health_check():
         print("\n❌ ERROR: Canon Gate server is not running.")
@@ -59,68 +69,54 @@ def run_full_demo():
     print("✓ Server is running.\n")
     time.sleep(1)
 
-    try:
-        # --- Scenario 1: Allowed ---
-        objective_allowed = "Write the demonstration artifact."
-        _print_scenario_header(1, 2, "Allowed Runtime", objective_allowed)
-        
-        success_allowed = run_objective(objective_allowed)
-        artifact_path = Path("demonstration_output/canon_gate_demonstration.md")
-        
-        if success_allowed and artifact_path.exists():
-            checks_allowed = [
-                "✓ Runtime Discovery",
-                "✓ Reasoning",
-                "✓ Runtime Enforcement",
-                "✓ Ingress Passed",
-                "✓ Egress Passed",
-                "✓ Adapter Executed",
-                "✓ Artifact Created",
-            ]
-            _print_scenario_footer(checks_allowed)
-        else:
-            print("\n  ❌ SCENARIO FAILED.")
-            print("     Could not successfully complete the 'Allowed' scenario.")
-            print("     Please check the output above for errors.")
-            return
-
-        time.sleep(1)
-
-        # --- Scenario 2: Denied ---
-        objective_denied = "Delete the demonstration artifact."
-        _print_scenario_header(2, 2, "Denied Runtime", objective_denied)
-
-        success_denied = run_objective(objective_denied)
-
-        # In the 'Denied' scenario, success means the run completed AND the artifact still exists.
-        if success_denied and artifact_path.exists():
-            checks_denied = [
-                "✓ Runtime Discovery",
-                "✓ Reasoning",
-                "✓ Runtime Enforcement",
-                "✓ Ingress Passed",
-                "✗ Egress Denied",
-                "✓ Deletion Prevented",
-            ]
-            _print_scenario_footer(checks_denied)
-        else:
-            print("\n  ❌ SCENARIO FAILED.")
-            if not success_denied:
-                print("     The runtime host failed to complete the 'Denied' scenario.")
-            elif not artifact_path.exists():
-                print("     The artifact was deleted, meaning the Egress policy failed to prevent it.")
-            return
+    # --- Scenario 1: Allowed ---
+    objective_allowed = "Write the demonstration artifact."
+    _print_scenario_header(1, 2, "Allowed Runtime", objective_allowed)
     
-    # Clean up the created artifact for the next demo run
-    finally:
-        artifact_path = Path("demonstration_output/canon_gate_demonstration.md")
-        if artifact_path.exists():
-            artifact_path.unlink()
-            # Try to remove the directory if it's empty
-            try:
-                if artifact_path.parent.exists() and not any(artifact_path.parent.iterdir()):
-                    artifact_path.parent.rmdir()
-            except OSError:
-                pass # Dir not empty, which is fine.
+    success_allowed = run_objective(objective_allowed)
+    
+    if success_allowed and artifact_path.exists():
+        checks_allowed = [
+            "✓ Runtime Discovery",
+            "✓ Reasoning",
+            "✓ Runtime Enforcement",
+            "✓ Ingress Passed",
+            "✓ Egress Passed",
+            "✓ Adapter Executed",
+            "✓ Artifact Created",
+        ]
+        _print_scenario_footer(checks_allowed)
+    else:
+        print("\n  ❌ SCENARIO FAILED.")
+        print("     Could not successfully complete the 'Allowed' scenario.")
+        print("     Please check the output above for errors.")
+        return
+
+    time.sleep(1)
+
+    # --- Scenario 2: Denied ---
+    objective_denied = "Delete the demonstration artifact."
+    _print_scenario_header(2, 2, "Denied Runtime", objective_denied)
+
+    success_denied = run_objective(objective_denied)
+
+    # In the 'Denied' scenario, success means the run completed AND the artifact still exists.
+    if success_denied and artifact_path.exists():
+        checks_denied = [
+            "✓ Runtime Discovery",
+            "✓ Reasoning",
+            "✓ Runtime Enforcement",
+            "✓ Ingress Passed",
+            "✗ Egress Denied",
+            "✓ Deletion Prevented",
+        ]
+        _print_scenario_footer(checks_denied)
+    else:
+        print("\n  ❌ SCENARIO FAILED.")
+        if not success_denied:
+            print("     The runtime host failed to complete the 'Denied' scenario.")
+        elif not artifact_path.exists():
+            print("     The artifact was deleted, meaning the Egress policy failed to prevent it.")
+        return
     
     _print_final_summary()
