@@ -2,6 +2,8 @@
 
 This document explains how to integrate Canon Gate into your own applications and systems. It assumes you are already familiar with the vocabulary in `CoreConcepts.md`.
 
+> **Note:** The Canon Gate CLI is a convenience interface for running the reference implementation. It is not required for integrating Canon Gate into your own applications. Production integrations typically communicate directly with the Canon Gate HTTP API using the Runtime Protocol.
+
 ## Integration Philosophy
 
 Canon Gate is not a replacement for your application; it is a deterministic governance layer that sits in the "Strong Middle" between your application's intent and its execution.
