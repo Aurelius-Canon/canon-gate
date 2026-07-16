@@ -106,8 +106,8 @@ The adapter's logic depends on a policy from `adapter_policy.toml`. This file de
 # denied at the Egress gate.
 allowed_scripts = [
     "health_check",
-    "backup",
-    "create_project_summary",
+    "fail",
+    "write_demonstration_artifact",
 ]
 ```
 

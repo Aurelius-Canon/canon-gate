@@ -110,7 +110,7 @@ The protocol flow is:
 
 This flow is demonstrated through two scenarios in the reference implementation:
 
--   **Allowed Scenario**: Objective is `"Create a project summary."`. The `create_project_summary` script is in the egress policy allowlist, so the action is permitted, and a summary file is generated.
--   **Denied Scenario**: Objective is `"Shut down the system."`. The `shutdown` script is **not** in the egress policy allowlist. The action is deterministically denied by the `ScriptAdapter` at the Egress stage, and no execution occurs.
+-   **Allowed Scenario**: Objective is `"Write the demonstration artifact."`. The `write_demonstration_artifact` script is in the egress policy allowlist, so the action is permitted, and an artifact file is created.
+-   **Denied Scenario**: Objective is `"Attempt to delete the artifact."`. The `delete_demonstration_artifact` script is **not** in the egress policy allowlist. The action is deterministically denied by the `ScriptAdapter` at the Egress stage, and no execution occurs.
 
 By following this protocol, a Runtime Host adapts itself to Canon Gate's published execution contract. Canon Gate remains completely unaware of LLMs, prompt engineering, or agent reasoning patterns.

@@ -24,6 +24,8 @@ def mock_gate_decision_allowed():
         "decision_id": "dec-123-allowed",
         "allowed": True,
         "errors": [],
+        "passed_checks": ["action_is_in_allow_list", "adapter_found"],
+        "failed_checks": [],
         "execution": {
             "status": "succeeded",
             "message": "Script executed successfully.",
@@ -38,6 +40,7 @@ def mock_gate_decision_denied():
         "decision_id": "dec-456-denied",
         "allowed": False,
         "errors": ["Policy violation: Script 'fail' is not in the allow-list."],
+        "passed_checks": ["action_is_in_allow_list", "adapter_found"],
         "failed_checks": ["adapter_egress_validation"],
         "execution": None
     }

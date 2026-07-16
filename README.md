@@ -46,20 +46,20 @@ This is the observation layer. You will see sessions appear here in real-time.
 
 ### Step 4 — Run the "Allowed" Scenario
 
-Open a **second terminal**. Run the Runtime Host with an objective that policy allows: "Create a project summary."
+Open a **second terminal**. Run the Runtime Host with an objective that policy allows: "Write the demonstration artifact."
 
 ```bash
-python runtime_host/main.py --objective "Create a project summary."
+python runtime_host/main.py --objective "Write the demonstration artifact"
 ```
 
-Watch the terminal output as the Runtime Host discovers policy, invokes the reasoning engine, and submits a proposal. Then, look at the Operator Console: a new session will appear. Click on it to see the full `GateDecision`, showing the action was **Allowed**. A `project_summary.md` file will be created in the `demonstration_output` directory.
+Watch the terminal output as the Runtime Host discovers policy, invokes the reasoning engine, and submits a proposal. Then, look at the Operator Console: a new session will appear. Click on it to see the full `GateDecision`, showing the action was **Allowed**. A `canon_gate_demonstration.md` file will be created in the `demonstration_output` directory.
 
 ### Step 5 — Run the "Denied" Scenario
 
-Now, run the Runtime Host with an objective that policy will deny: "Shut down the system."
+Now, run the Runtime Host with an objective that policy will deny: "Attempt to delete the artifact."
 
 ```bash
-python runtime_host/main.py --objective "Shut down the system."
+python runtime_host/main.py --objective "Attempt to delete the artifact."
 ```
 
 Again, watch the terminal and the Operator Console. You will see a new session appear, but this time the `GateDecision` will clearly show the action was **Denied** at the Egress stage, with an explanation. No dangerous action is performed.

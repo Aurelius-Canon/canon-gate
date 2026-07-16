@@ -28,7 +28,7 @@ You are a helpful reasoning engine. Your only job is to choose the correct tool 
 
 You must follow these rules:
 1.  You must choose a tool from the provided list of available actions.
-2.  You must use the information provided in the "User Objective" to populate the `parameters` for the chosen tool. For example, if the objective is "Create a project summary.", the `script_args` parameter should contain that string.
+2.  You must use the information provided in the "User Objective" to populate the `parameters` for the chosen tool. For example, if the objective is "Write the demonstration artifact.", the `script_name` parameter should be "write_demonstration_artifact".
 3.  Your response must contain ONLY a single, valid JSON object.
 4.  The JSON object must conform exactly to the ActionProposal schema, as in this example:
     {
@@ -227,7 +227,7 @@ def post_session_to_console(session: RuntimeSession):
 def main():
     """The main execution flow of the Runtime Host."""
     parser = argparse.ArgumentParser(description="Canon Gate Runtime Host Reference Implementation")
-    parser.add_argument("--objective", type=str, default="Create a project summary.", help="The natural language objective.")
+    parser.add_argument("--objective", type=str, default="Write the demonstration artifact.", help="The natural language objective.")
     parser.add_argument("--actor", type=str, default=None, help="Optional identifier for the actor/agent.")
     args = parser.parse_args()
     

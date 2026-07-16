@@ -49,11 +49,11 @@ def test_get_manifest_adapter_driven(client: TestClient):
     script_name_param = execute_script_action["parameters"][0]
     assert script_name_param["name"] == "script_name"
     assert "without the .py extension" in script_name_param["description"]
-    assert script_name_param["allowed_values"] == ["backup", "create_project_summary", "health_check"]
+    assert script_name_param["allowed_values"] == ["health_check", "write_demonstration_artifact"]
 
     # Validate constraints
     assert len(execute_script_action["constraints"]) == 1
-    assert "allowed scripts: ['backup', 'create_project_summary', 'health_check']" in execute_script_action["constraints"][0]
+    assert "allowed scripts: ['health_check', 'write_demonstration_artifact']" in execute_script_action["constraints"][0]
 
     # --- Validate 'run_query' action ---
     assert "run_query" in actions_map

@@ -51,7 +51,7 @@ This ensures that a misconfigured deployment remains secure by default.
     ```toml
     [execute_script_adapter]
     allowed_scripts = [
-        "create_project_summary",
+        "write_demonstration_artifact",
         "health_check"
     ]
     ```
