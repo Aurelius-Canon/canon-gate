@@ -17,7 +17,8 @@
 
 ## Critical Commands
 
-- **Run Dev Server:** `CANON_GATE_ENV="development" uvicorn canon_gate.boundary.main:app --reload`
+- **Run Server (Standard):** `canon-gate serve`
+- **Run Server (Dev w/ Hot-Reload):** `CANON_GATE_ENV="development" uvicorn canon_gate.boundary.main:app --reload`
 - **Run Tests:** `pytest`
 
 ## Critical Constraint

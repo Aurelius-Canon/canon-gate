@@ -86,11 +86,3 @@ The resulting `GateDecision` shows `allowed: true`, but the `execution` block cl
   ...
 }
 ```
-
----
-## Example 4 — Interactive Demo UI (Secondary)
-The repository includes a lightweight, interactive web UI for quick experimentation.
-
--   **Access:** `http://127.0.0.1:8000/demo_ui`
-
-This UI demonstrates the direct HTTP API but does **not** demonstrate the complete `Runtime Protocol`. It is a simple front-end for submitting proposals and viewing the resulting `GateDecision` and is intended for experimentation rather than as a canonical demonstration of Canon Gate's architecture.

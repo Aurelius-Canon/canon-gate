@@ -1,0 +1,6 @@
+include README.md
+include LICENSE
+include policy.toml
+include adapter_policy.toml
+
+recursive-include operator_console/static *

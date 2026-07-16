@@ -227,33 +227,29 @@ def post_session_to_console(session: RuntimeSession):
         print(f"   ⚠️ Warning: Could not connect to Operator Console. Error: {e}")
 
 
-def main():
-    """The main execution flow of the Runtime Host."""
-    parser = argparse.ArgumentParser(description="Canon Gate Runtime Host Reference Implementation")
-    parser.add_argument("--objective", type=str, default="Write the demonstration artifact.", help="The natural language objective.")
-    parser.add_argument("--actor", type=str, default=None, help="Optional identifier for the actor/agent.")
-    args = parser.parse_args()
-    
+def run_objective(objective: str, actor: Optional[str] = None) -> bool:
+    """
+    Runs the full end-to-end Canon Gate demonstration for a given objective.
+
+    Returns True on success, False on failure.
+    """
     session = RuntimeSession(
-        human_objective=args.objective,
+        human_objective=objective,
         runtime_identifier=RUNTIME_IDENTIFIER,
         runtime_version=RUNTIME_VERSION,
-        actor_identifier=args.actor
+        actor_identifier=actor
     )
-    
-    print("--- Starting Canon Gate End-to-End Demonstration ---")
-    print(f"OBJECTIVE: \"{session.human_objective}\"")
-    if session.actor_identifier:
-        print(f"ACTOR: \"{session.actor_identifier}\"")
-    print(f"SESSION ID: {session.session_id}")
+
+    print(f"--- Running Objective: \"{objective}\" ---")
     add_event(session, "Session Start", "Completed")
 
+    success = False
     try:
         manifest = fetch_runtime_manifest(session)
         if not manifest: raise SystemExit("Failed to fetch manifest.")
 
-        context = build_host_context(session, manifest, args.objective)
-        
+        context = build_host_context(session, manifest, objective)
+
         raw_proposal = invoke_reasoning_engine(session, context)
         if not raw_proposal: raise SystemExit("Failed to get proposal from reasoning engine.")
 
@@ -262,18 +258,31 @@ def main():
 
         gate_decision = submit_action_proposal(session, action_proposal)
         if not gate_decision: raise SystemExit("Failed to get GateDecision from Canon Gate.")
-        
+
         process_gate_decision(session, gate_decision)
         display_results(gate_decision)
+        success = True # Mark as successful if we got a decision
 
     except SystemExit as e:
-        print(f"\n--- SESSION HALTED: {e} ---")
+        print(f"\n--- RUN HALTED: {e} ---")
+        success = False
 
     finally:
         session.end_time = datetime.now(timezone.utc).isoformat()
         add_event(session, "Session End", "Completed")
         post_session_to_console(session)
-        print("--- Demonstration Finished ---")
+        print(f"--- Finished Objective: \"{objective}\" ---")
+    
+    return success
+
+def main():
+    """The main command-line execution flow of the Runtime Host."""
+    parser = argparse.ArgumentParser(description="Canon Gate Runtime Host Reference Implementation")
+    parser.add_argument("--objective", type=str, default="Write the demonstration artifact.", help="The natural language objective.")
+    parser.add_argument("--actor", type=str, default=None, help="Optional identifier for the actor/agent.")
+    args = parser.parse_args()
+    
+    run_objective(objective=args.objective, actor=args.actor)
 
 
 if __name__ == "__main__":

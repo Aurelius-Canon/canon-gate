@@ -5,10 +5,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Dict
 import json
+from importlib import metadata, resources
+import toml
 
 from fastapi import Depends, FastAPI, Request, status
 
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import JSONResponse, HTMLResponse
 
 # --- Core Imports ---
 from canon_gate.core.policy import validate_agent_output
@@ -22,7 +24,7 @@ from .audit import log_denial
 from .audit import logger as audit_logger
 
 from .adapters import MockRunQueryAdapter, ScriptAdapter
-from operator_console.main import router as console_router
+from operator_console.main import router as console_router, SESSIONS_DIR
 
 from contextlib import asynccontextmanager
 
@@ -48,33 +50,36 @@ def register_adapters() -> Dict[str, BaseAdapter]:
 
 # --- FastAPI Application Factory ---
 
-_VERSION = "unknown"
+def get_version() -> str:
+    """Reads the package version from metadata, with fallbacks for development."""
+    try:
+        # Primary method: For installed packages
+        return metadata.version("canon-gate")
+    except metadata.PackageNotFoundError:
+        # Fallback for local development: read from pyproject.toml
+        try:
+            pyproject_path = Path(__file__).parent.parent.parent / "pyproject.toml"
+            with open(pyproject_path, "r") as f:
+                data = toml.load(f)
+            return data["project"]["version"]
+        except (FileNotFoundError, KeyError):
+            # Final fallback if all else fails
+            return "0.0.0-dev"
+
+_VERSION = get_version()
 
 def get_adapter_registry(request: Request) -> Dict[str, BaseAdapter]:
     """Dependency to get the adapter registry from the app state."""
     return request.app.state.adapter_registry
 
 def create_app(env: str | None = None) -> FastAPI:
-    global _VERSION
-    _PROJECT_ROOT = Path(__file__).parent.parent.parent
-    _PYPROJECT_TOML_PATH = _PROJECT_ROOT / "pyproject.toml"
-    try:
-        with open(_PYPROJECT_TOML_PATH, "r") as f:
-            for line in f:
-                if line.startswith("version = "):
-                    _VERSION = line.split("=")[1].strip().strip('"')
-                    break
-    except Exception:
-        pass
-        
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # Create the adapter registry on startup and store it in the app state
         app.state.adapter_registry = register_adapters()
 
-        # Ensure the directory for operator sessions exists
-        sessions_dir = Path("sessions")
-        sessions_dir.mkdir(exist_ok=True)
+        # Ensure the directory for operator sessions exists in the user's app data dir
+        SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
 
         environment = os.getenv("CANON_GATE_ENV", "production")
         startup_log_data = {
@@ -105,15 +110,18 @@ def create_app(env: str | None = None) -> FastAPI:
         }
         if actual_env == "development":
             endpoints["message"] = "Canon Gate Framework running (Development Mode)"
-            endpoints["demo_endpoints"] = ["/ui/instruct"]
-            endpoints["interactive_demo"] = "/demo_ui"
             endpoints["operator_console"] = "/console"
         return endpoints
 
-    @app.get("/console", response_class=FileResponse)
+    @app.get("/console", response_class=HTMLResponse)
     def serve_console():
-        """Serves the Operator Console main page."""
-        return "operator_console/static/console.html"
+        """Serves the Operator Console main page from package resources."""
+        try:
+            content = resources.files('operator_console.static').joinpath('console.html').read_text()
+            return HTMLResponse(content)
+        except (ModuleNotFoundError, FileNotFoundError):
+            return HTMLResponse("<h1>Error: Operator Console not found.</h1>", status_code=500)
+
 
     @app.get("/manifest", response_model=Manifest, tags=["Runtime Discovery"])
     def get_manifest(
@@ -148,14 +156,6 @@ def create_app(env: str | None = None) -> FastAPI:
         adapter_registry: Annotated[Dict, Depends(get_adapter_registry)],
     ) -> GateDecision:
         return run_execute_flow(proposal, adapter_registry)
-
-    if actual_env == "development":
-        @app.get("/demo_ui")
-        def serve_demo_ui():
-            return FileResponse("static/index.html")
-            
-        from . import demo_ui_routes
-        app.include_router(demo_ui_routes.router, prefix="/ui", tags=["demo_ui"])
 
     return app
 

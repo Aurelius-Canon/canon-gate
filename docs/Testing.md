@@ -14,7 +14,12 @@ Contributors should view the test suite not as an obstacle to pass, but as a too
 
 ## 2. Running the Test Suite
 
-Activate the project's virtual environment before running tests:
+First, ensure that the development dependencies are installed in your virtual environment:
+```bash
+pip install -e .[dev]
+```
+
+Next, activate the project's virtual environment:
 
 **Windows (PowerShell)**
 ```powershell

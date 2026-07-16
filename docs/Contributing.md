@@ -18,7 +18,7 @@ The best way to contribute is to find an area you can improve. Good places to st
 
 -   **Improving Documentation**: If you find a section of the documentation unclear or incomplete, submitting a pull request with your proposed changes is a great way to help.
 -   **Adding Test Cases**: Expanding test coverage for edge cases or untested code paths helps improve the project's robustness.
--   **Reporting Bugs**: If you find a bug, please create a detailed [GitHub Issue](https://github.com/aurelius-enterprise/canon-gate/issues).
+-   **Reporting Bugs**: If you find a bug, please create a detailed [GitHub Issue](https://github.com/Aurelius-Canon/canon-gate/issues).
 -   **Proposing New Features**: If you have an idea for a new feature or adapter, start by opening a GitHub Issue to discuss it with the maintainers.
 
 ## Development Workflow

@@ -1,9 +1,22 @@
 [project]
 name = "canon-gate"
-version = "0.1.0"
+version = "0.5.0"
 description = "Constraint-based agent execution prototype"
 readme = "README.md"
 requires-python = ">=3.11"
+authors = [
+    {name = "Christopher Mariani", email = "contact@aureliuscanon.com"},
+]
+license = {file = "LICENSE"}
+keywords = ["api", "fastapi", "governance", "llm", "agent", "policy"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = [
     "fastapi",
     "starlette",
@@ -11,7 +24,13 @@ dependencies = [
     "pydantic",
     "toml",
     "requests",
+    "typer",
 ]
+
+[project.urls]
+Homepage = "https://github.com/aureliuscanon/canon-gate"
+Repository = "https://github.com/aureliuscanon/canon-gate"
+"Bug Tracker" = "https://github.com/aureliuscanon/canon-gate/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -20,13 +39,19 @@ dev = [
     "httpx",
 ]
 
+[project.scripts]
+canon-gate = "canon_gate.cli:app"
+
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools]
+include-package-data = true
+
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["canon_gate*"]
+include = ["canon_gate*", "operator_console*", "runtime_host*", "scripts*"]
 exclude = ["tests*"]
 
 [tool.pytest.ini_options]

@@ -103,10 +103,17 @@ pip install -e .[dev]
 ```
 
 ### Running the Service
-Use `uvicorn` to run the web service.
+The service can be run using the new CLI command or `uvicorn` directly.
 
+**Standard (Packaged Experience):**
 ```bash
-# Run in development mode (recommended)
+canon-gate serve
+```
+
+**Development (with Hot-Reload):**
+The `uvicorn` command is recommended for development as it provides live reloading on code changes.
+```bash
+# Run in development mode (recommended for dev)
 CANON_GATE_ENV="development" uvicorn canon_gate.boundary.main:app --reload
 ```
 

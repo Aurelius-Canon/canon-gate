@@ -12,11 +12,13 @@ from fastapi import APIRouter, Request, HTTPException
 from typing import List
 from pathlib import Path
 import json
+import typer
 
 from .models import RuntimeSession
 
 # --- Configuration ---
-SESSIONS_DIR = Path("sessions")
+APP_NAME = "canon-gate"
+SESSIONS_DIR = Path(typer.get_app_dir(APP_NAME)) / "sessions"
 MAX_SESSIONS_TO_RETURN = 20
 
 # --- API Router ---
@@ -30,6 +32,8 @@ async def receive_session(session: RuntimeSession):
     """
     file_path = SESSIONS_DIR / f"{session.session_id}.json"
     try:
+        # Ensure the directory exists
+        SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
         # Use model_dump_json for direct, efficient serialization
         file_path.write_text(session.model_dump_json(indent=2))
     except IOError as e:

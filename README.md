@@ -36,54 +36,23 @@ Note: Gemini CLI and Node.js are only required for the reference Runtime Host de
 ### Step 1 — Install Dependencies
 
 ```bash
-pip install -e .[dev]
+pip install canon-gate
 ```
-*(This demonstration also requires the Gemini CLI. If you do not have it, run `npm install -g @google/gemini-cli`)*.
+*(The reference demonstration also requires the Gemini CLI. If you do not have it, run `npm install -g @google/gemini-cli`)*.
 
-### Step 2 — Start the Canon Gate Server
+### Step 2 — Run the Demonstration
 
-Open a terminal and run the server:
-
-<details>
-<summary>▶️ Run command for your OS</summary>
-
-**macOS / Linux**
+In one terminal, start the Canon Gate server:
 ```bash
-CANON_GATE_ENV="development" uvicorn canon_gate.boundary.main:app --reload
+canon-gate serve
 ```
-**Windows (PowerShell)**
-```powershell
-$env:CANON_GATE_ENV="development"; uvicorn canon_gate.boundary.main:app --reload
-```
-</details>
 
-### Step 3 — Open the Operator Console
-
-In your browser, navigate to the Operator Console. Keep this window open.
-
-➡️ **http://127.0.0.1:8000/console**
-
-This is the observation layer. You will see sessions appear here in real-time.
-
-### Step 4 — Run the "Allowed" Scenario
-
-Open a **second terminal**. Run the Runtime Host with an objective that policy allows: "Write the demonstration artifact."
-
+In a **second terminal**, run the fully orchestrated demonstration:
 ```bash
-python runtime_host/main.py --objective "Write the demonstration artifact"
+canon-gate demo
 ```
 
-Watch the terminal output as the Runtime Host discovers policy, invokes the reasoning engine, and submits a proposal. Then, look at the Operator Console: a new session will appear. Click on it to see the full `GateDecision`, showing the action was **Allowed**. A `canon_gate_demonstration.md` file will be created in the `demonstration_output` directory.
-
-### Step 5 — Run the "Denied" Scenario
-
-Now, run the Runtime Host with an objective that policy will deny: "Attempt to delete the artifact."
-
-```bash
-python runtime_host/main.py --objective "Attempt to delete the artifact."
-```
-
-Again, watch the terminal and the Operator Console. You will see a new session appear, but this time the `GateDecision` will clearly show the action was **Denied** at the Egress stage, with an explanation. No dangerous action is performed.
+You will see the full, two-scenario demonstration run in your terminal. When it's complete, the Operator Console (which was automatically opened) will contain the detailed `RuntimeSession` logs for both the "Allowed" and "Denied" scenarios, ready for your inspection.
 
 This is the core value of Canon Gate: deterministic governance of agentic behavior.
 
