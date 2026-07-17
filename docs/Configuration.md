@@ -17,7 +17,17 @@ Canon Gate intentionally separates global authorization from adapter-specific au
 -   `adapter_policy.toml` → **Adapter-Specific Egress Policy**
     -   This file is owned by the adapter authors and operators. It defines fine-grained rules for each individual adapter (e.g., which scripts the `ScriptAdapter` can run, or which keywords the `QueryAdapter` must block).
 
-### 3. How Configuration is Evaluated
+### 3. Initializing Configuration
+When installing Canon Gate as a framework (e.g., from PyPI), no local configuration exists in the operator's project. To maintain a strict default-deny posture, Canon Gate operates in default-deny mode by default.
+
+To initialize starter configuration templates in your current working directory, run:
+```bash
+canon-gate init
+```
+
+This creates `policy.toml` and `adapter_policy.toml` pre-populated with demonstration settings suitable for running the reference examples. These files contain a warning header indicating they are templates and should be reviewed and modified before use in production.
+
+### 4. How Configuration is Evaluated
 The policy files are evaluated sequentially as part of the "Two-Phase Validation" enforcement flow:
 
 ```text
@@ -34,14 +44,22 @@ ActionProposal
 ```
 An incoming `ActionProposal` is first checked against the global rules in `policy.toml`. If it passes, it is then routed to the appropriate adapter, which uses the rules in `adapter_policy.toml` to perform its final checks before execution.
 
-### 4. Behavior When Configuration is Missing
-**Canon Gate is designed to fail closed.** Missing configuration never results in broader execution permissions. If the `policy.toml` file cannot be loaded, Canon Gate enters a "default-deny" mode and will reject all actions, logging a warning:
-```
-⚠️ policy.toml not found — default-deny mode enabled
+### 5. Behavior When Configuration is Missing
+**Canon Gate is designed to fail closed.** Missing configuration never results in broader execution permissions. If the `policy.toml` file cannot be loaded, Canon Gate enters a "default-deny" mode and will reject all actions, logging an explicit operator message:
+```text
+No local policy.toml was found.
+
+Canon Gate is operating in Default-Deny mode.
+
+No actions will be permitted until a project policy is supplied.
+
+To create starter policy files run:
+
+    canon-gate init
 ```
 This ensures that a misconfigured deployment remains secure by default.
 
-### 5. A Minimal Example
+### 6. A Minimal Example
 -   **`policy.toml`** allows the `execute_script` action globally:
     ```toml
     [actions]

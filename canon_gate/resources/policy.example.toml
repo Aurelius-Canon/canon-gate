@@ -1,0 +1,23 @@
+###############################################################################
+# Canon Gate Example Policy
+#
+# This file is provided as a demonstration template.
+#
+# Review and modify before using Canon Gate in production.
+#
+# This policy is intentionally permissive enough to demonstrate
+# the reference examples.
+###############################################################################
+
+# --- Canon Gate Policy Configuration ---
+# This file defines the validation policies for the gateway.
+
+[actions]
+# A list of all action names that the gateway is allowed to validate.
+# This is the primary security control. If an action is not in this
+# list, it will be denied.
+allowed = [
+    "run_query",
+    "generate_report",
+    "execute_script",
+]

@@ -1,0 +1,39 @@
+###############################################################################
+# Canon Gate Example Policy
+#
+# This file is provided as a demonstration template.
+#
+# Review and modify before using Canon Gate in production.
+#
+# This policy is intentionally permissive enough to demonstrate
+# the reference examples.
+###############################################################################
+
+# --- Adapter-Specific Egress Policy Configuration ---
+#
+# This file defines strict, deterministic rules that individual adapters
+# use to validate the *parameters* of a proposed action *before* execution.
+# This serves as a final, crucial security checkpoint.
+
+[run_query_adapter]
+# A denylist of dangerous, case-insensitive keywords that must not appear
+# in any SQL query string passed to the 'run_query' adapter.
+forbidden_keywords = [
+    "delete",
+    "drop",
+    "insert",
+    "update",
+    "grant",
+    "revoke",
+    "alter",
+    "truncate",
+]
+
+[execute_script_adapter]
+# An allowlist of script names that the 'execute_script' adapter is
+# permitted to execute. If a script is not in this list, it will be
+# denied at the Egress gate.
+allowed_scripts = [
+    "health_check",
+    "write_demonstration_artifact"
+]

@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from typing import List, Set
 import logging
 from importlib import resources
+from pathlib import Path
 
 # --- Ingress Policy Models ---
 
@@ -28,40 +29,41 @@ class AdapterPolicyConfig(BaseModel):
 
 # --- Settings Loading ---
 
-def _load_policy_from_package_or_local(filename: str) -> dict:
+def _load_local_policy(filename: str) -> dict:
     """
-    Tries to load a policy file first from the package resources,
-    and falls back to the local directory for development.
+    Loads a policy file from the current working directory.
+    Does NOT fall back to package-bundled files to maintain
+    strict Default-Deny and preserve explicit operator ownership.
     """
+    policy_path = Path.cwd() / filename
     try:
-        # For installed packages, resources are in the 'canon_gate' top-level package
-        # We assume policy files are installed alongside the package.
-        # importlib.resources.files returns a Traversable object.
-        # .parent gives us its container, and we joinpath to the sibling file.
-        policy_path = resources.files('canon_gate').parent.joinpath(filename)
         if policy_path.is_file():
-            return toml.loads(policy_path.read_text())
-    except (ModuleNotFoundError, FileNotFoundError):
-        pass  # Fallback to local file
-
-    # Fallback for local development, where the file is in the root
-    try:
-        with open(filename, "r") as f:
-            return toml.load(f)
-    except FileNotFoundError:
-        return {} # Return empty dict if not found in either location
+            with open(policy_path, "r", encoding="utf-8") as f:
+                return toml.load(f)
+    except Exception as e:
+        logging.error(f"Error reading local policy file '{filename}': {e}")
+    return {}
 
 # Load Ingress Policy (policy.toml)
 _policy_config = PolicyConfig()
 try:
-    policy_data = _load_policy_from_package_or_local("policy.toml")
-    if policy_data:
-        _policy_config = PolicyConfig.model_validate(policy_data)
-    else:
-        logging.warning(
-            "policy.toml not found. Canon Gate is operating in default-deny mode for ingress. "
-            "No actions will be allowed until a policy.toml file is provided."
+    if not (Path.cwd() / "policy.toml").is_file():
+        warning_msg = (
+            "\n"
+            "===============================================================================\n"
+            " No local policy.toml was found.\n\n"
+            " Canon Gate is operating in Default-Deny mode.\n"
+            " No actions will be permitted until a project policy is supplied.\n\n"
+            " To create starter policy files run:\n"
+            "     canon-gate init\n"
+            "==============================================================================="
         )
+        print(warning_msg)
+        logging.warning("No local policy.toml was found. Canon Gate is operating in Default-Deny mode.")
+    else:
+        policy_data = _load_local_policy("policy.toml")
+        if policy_data:
+            _policy_config = PolicyConfig.model_validate(policy_data)
 except Exception as e:
     logging.error(f"Failed to load or parse policy.toml: {e}")
     _policy_config = PolicyConfig()
@@ -69,9 +71,10 @@ except Exception as e:
 # Load Egress Policy (adapter_policy.toml)
 _adapter_policy_config = AdapterPolicyConfig()
 try:
-    adapter_policy_data = _load_policy_from_package_or_local("adapter_policy.toml")
-    if adapter_policy_data:
-        _adapter_policy_config = AdapterPolicyConfig.model_validate(adapter_policy_data)
+    if (Path.cwd() / "adapter_policy.toml").is_file():
+        adapter_policy_data = _load_local_policy("adapter_policy.toml")
+        if adapter_policy_data:
+            _adapter_policy_config = AdapterPolicyConfig.model_validate(adapter_policy_data)
 except Exception as e:
     logging.error(f"Failed to load or parse adapter_policy.toml: {e}")
     _adapter_policy_config = AdapterPolicyConfig()

@@ -32,5 +32,54 @@ def demo():
     """
     run_full_demo()
 
+@app.command()
+def init(
+    force: Annotated[bool, typer.Option("--force", "-f", help="Overwrite existing policy.toml and adapter_policy.toml files if they exist.")] = False
+):
+    """
+    Initializes a new Canon Gate project with example policy templates.
+    """
+    from importlib import resources
+    from pathlib import Path
+    
+    policy_dest = Path.cwd() / "policy.toml"
+    adapter_dest = Path.cwd() / "adapter_policy.toml"
+    
+    # 1. Checks if files exist
+    if not force:
+        exists_files = []
+        if policy_dest.exists():
+            exists_files.append("policy.toml")
+        if adapter_dest.exists():
+            exists_files.append("adapter_policy.toml")
+        
+        if exists_files:
+            print(f"❌ ERROR: Project initialization aborted.")
+            print(f"The following configuration files already exist: {', '.join(exists_files)}")
+            print("Use --force (or -f) to overwrite them.")
+            raise typer.Exit(code=1)
+            
+    # 2. Load templates from package resources
+    try:
+        policy_content = resources.files("canon_gate.resources").joinpath("policy.example.toml").read_text(encoding="utf-8")
+        adapter_content = resources.files("canon_gate.resources").joinpath("adapter_policy.example.toml").read_text(encoding="utf-8")
+    except Exception as e:
+        print(f"❌ ERROR: Failed to load packaged templates: {e}")
+        raise typer.Exit(code=1)
+        
+    # 3. Write templates to destination
+    try:
+        policy_dest.write_text(policy_content, encoding="utf-8")
+        adapter_dest.write_text(adapter_content, encoding="utf-8")
+    except Exception as e:
+        print(f"❌ ERROR: Failed to write policy files to current directory: {e}")
+        raise typer.Exit(code=1)
+        
+    print("Initialized Canon Gate project.\n")
+    print("Created:")
+    print("    policy.toml")
+    print("    adapter_policy.toml\n")
+    print("Review these files before using Canon Gate in production.")
+
 if __name__ == "__main__":
     app()

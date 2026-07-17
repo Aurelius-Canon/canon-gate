@@ -3,4 +3,5 @@ include LICENSE
 include policy.toml
 include adapter_policy.toml
 
+recursive-include canon_gate/resources *.toml
 recursive-include operator_console/static *

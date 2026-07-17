@@ -42,7 +42,16 @@ pip install canon-gate
 ```
 *(The reference demonstration also requires the Gemini CLI. If you do not have it, run `npm install -g @google/gemini-cli`)*.
 
-### Step 2 — Run the Demonstration
+### Step 2 — Initialize Project Configuration
+
+Initialize the project with example policy templates:
+```bash
+canon-gate init
+```
+
+*Note: The generated files (`policy.toml` and `adapter_policy.toml`) are configured for local project governance. The provided templates are intentionally designed to support the reference demonstration examples out of the box. Always review and customize these policies to match your security constraints before deploying in production.*
+
+### Step 3 — Run the Demonstration
 
 In one terminal, start the Canon Gate server:
 ```bash
