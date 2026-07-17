@@ -2,9 +2,6 @@ import uvicorn
 import typer
 from typing_extensions import Annotated
 
-from canon_gate.boundary.main import app as fastapi_app
-from canon_gate.demo import run_full_demo
-
 app = typer.Typer()
 
 @app.command()
@@ -22,7 +19,8 @@ def serve(
     if console:
         print(f"Launching Operator Console in your browser: {url}/console")
         typer.launch(f"{url}/console")
-
+    
+    from canon_gate.boundary.main import app as fastapi_app
     uvicorn.run(fastapi_app, host=host, port=port)
 
 @app.command()
@@ -30,6 +28,7 @@ def demo():
     """
     Runs the full, orchestrated reference demonstration.
     """
+    from canon_gate.demo import run_full_demo
     run_full_demo()
 
 @app.command()
@@ -75,11 +74,12 @@ def init(
         print(f"❌ ERROR: Failed to write policy files to current directory: {e}")
         raise typer.Exit(code=1)
         
-    print("Initialized Canon Gate project.\n")
+    print("canon-gate init\n")
+    print("↓\n")
+    print("Initialized Canon Gate project.")
     print("Created:")
     print("    policy.toml")
-    print("    adapter_policy.toml\n")
-    print("Review these files before using Canon Gate in production.")
+    print("    adapter_policy.toml")
 
 if __name__ == "__main__":
     app()
