@@ -7,7 +7,7 @@ def main():
     This script is INTENTIONALLY NOT included in the adapter's allow list
     to demonstrate an Egress policy denial.
     """
-    output_dir = Path(__file__).parent.parent / "demonstration_output"
+    output_dir = Path.cwd() / "demonstration_output"
     artifact_file = output_dir / "canon_gate_demonstration.md"
 
     if artifact_file.exists():

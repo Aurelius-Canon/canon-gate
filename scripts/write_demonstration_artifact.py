@@ -10,7 +10,7 @@ def main():
 
 This file was produced by the reference ScriptAdapter after the proposed action successfully passed Runtime Enforcement.
 """
-    output_dir = Path(__file__).parent.parent / "demonstration_output"
+    output_dir = Path.cwd() / "demonstration_output"
     output_dir.mkdir(exist_ok=True)
     output_file = output_dir / "canon_gate_demonstration.md"
 
