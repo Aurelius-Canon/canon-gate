@@ -45,9 +45,9 @@ pip install canon-gate
 ```
 *(The reference demonstration also requires the Gemini CLI. If you do not have it, run `npm install -g @google/gemini-cli`)*.
 
-Then navigate to (or create) the directory that will contain your Canon Gate project configuration.
-
 ### Step 2 — Initialize Project Configuration
+
+Navigate to (or create) the directory that will contain your Canon Gate project configuration.
 
 Initialize the project with example policy templates:
 ```bash
