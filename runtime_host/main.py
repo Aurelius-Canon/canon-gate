@@ -20,7 +20,7 @@ from operator_console.models import RuntimeSession, TimelineEvent
 # --- Configuration ---
 CANON_GATE_URL = "http://127.0.0.1:8000"
 RUNTIME_IDENTIFIER = "ReferenceRuntimeHost"
-RUNTIME_VERSION = "1.1.0"
+RUNTIME_VERSION = "0.5.2"
 
 # --- Static Host Context Components ---
 SYSTEM_PROMPT = """

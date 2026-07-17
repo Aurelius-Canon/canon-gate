@@ -6,10 +6,10 @@
 
 Canon Gate is an actively evolving open-source framework. Security updates will be applied to the most recent release on the `main` branch.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.2.x   | :white_check_mark: |
-
+| Version | Supported |
+| ------- | --------- |
+| 0.5.x   | ✅ |
+| < 0.5.0 | ❌ |
 
 ### Reporting a Vulnerability
 
@@ -30,7 +30,7 @@ We ask that you follow responsible disclosure practices and **do not** publicly 
 
 Canon Gate is an early-stage open-source framework.
 
-Current validation, sanitization, and policies are intended as reference implementations and are not production hardened.
+Current validation logic, policy templates, and demonstration adapters are provided as reference implementations and are not intended to be production-hardened security controls.
 
 ### Limitations
 

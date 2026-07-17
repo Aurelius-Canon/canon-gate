@@ -1,7 +1,7 @@
 [project]
 name = "canon-gate"
-version = "0.5.0"
-description = "Constraint-based agent execution prototype"
+version = "0.5.2"
+description = "Reference implementation of a policy-enforced execution layer for AI and automation runtimes."
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
