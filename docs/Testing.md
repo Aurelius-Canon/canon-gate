@@ -46,6 +46,7 @@ The `tests/` directory is organized by architectural component, with each file h
 -   `test_runtime_host.py`: A comprehensive suite for the reference **Runtime Host**. It validates the full end-to-end orchestration logic by mocking external boundaries (APIs, CLI) and asserting the integrity of the final `RuntimeSession` object. This includes verifying the session metadata, the correctness of the generated `timeline` for both allowed and denied scenarios, and the precise interpretation of `GateDecision`.
 -   `test_manifest.py`: Validates that the **Runtime Discovery** endpoint (`GET /manifest`) correctly generates the machine-readable `Runtime Contract`.
 -   `test_operator_console.py`: Validates the backend API for the **Operator Console**. Ensuring that `RuntimeSession` objects are correctly written, retrieved by ID, and listed in the correct most-recent-first order.
+-   `test_cli.py`: Validates the Command-Line Interface (CLI), including the `canon-gate init` bootstrap behaviors, template generation, and safety/overwrite protection.
 -   `test_script_adapter.py`: Provides targeted validation for the **ScriptAdapter**, testing its specific Egress policy logic and error handling.
 -   `test_decorator.py`: Validates the lightweight, in-process `@protected_by_canon_gate` integration pattern.
 -   `test_validation.py`: Unit tests the core policy evaluation logic in isolation.
