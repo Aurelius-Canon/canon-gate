@@ -32,16 +32,20 @@ To keep Canon Gate itself incredibly lightweight and unopinionated, the demonstr
 
 Note: Gemini CLI and Node.js are only required for the reference Runtime Host demonstration. Canon Gate itself is reasoning-engine agnostic and can be integrated with any system capable of producing a valid `ActionProposal`.
 
-The Canon Gate CLI is a convenience interface for running the reference implementation. It is not required for integrating Canon Gate into your own applications. Production integrations typically communicate directly with the Canon Gate HTTP API using the Runtime Protocol.
+The Canon Gate CLI is a convenience interface for running the reference implementation. It is not required for integrating Canon Gate into your own applications. Most production integrations typically communicate directly with the Canon Gate HTTP API using the Runtime Protocol.
 
 ---
 
 ### Step 1 — Install Dependencies
 
+Install Canon Gate into your Python environment.
+
 ```bash
 pip install canon-gate
 ```
 *(The reference demonstration also requires the Gemini CLI. If you do not have it, run `npm install -g @google/gemini-cli`)*.
+
+Then navigate to (or create) the directory that will contain your Canon Gate project configuration.
 
 ### Step 2 — Initialize Project Configuration
 
@@ -50,19 +54,56 @@ Initialize the project with example policy templates:
 canon-gate init
 ```
 
-*Note: The generated files (`policy.toml` and `adapter_policy.toml`) are configured for local project governance. The provided templates are intentionally designed to support the reference demonstration examples out of the box. Always review and customize these policies to match your security constraints before deploying in production.*
+This creates the local project configuration (`policy.toml` and `adapter_policy.toml`) that Canon Gate will use for policy evaluation.
+
+> **Important:** Canon Gate loads project configuration (`policy.toml` and `adapter_policy.toml`) from the current working directory. Continue running the CLI commands below from this same directory unless you intentionally create another Canon Gate project. 
+
+*The generated files (`policy.toml` and `adapter_policy.toml`) are configured for local project governance. The provided templates are intentionally designed to support the reference demonstration out of the box. Always review and customize these policies before deploying in production.*
 
 ### Step 3 — Run the Demonstration
 
-In one terminal, start the Canon Gate server:
+The reference demonstration uses **two terminal windows**.
+
+#### Terminal 1 — Canon Gate Service
+
+From the same project directory above, start the Canon Gate server:
+
 ```bash
 canon-gate serve
 ```
 
-In a **second terminal**, run the fully orchestrated demonstration:
+Leave this terminal running.
+
+The Operator Console will automatically open in your browser.
+
+---
+
+#### Terminal 2 — Runtime Host
+
+Open a second terminal.
+
+Navigate to the **same project directory**.
+
+If using a virtual environment, activate the same environment used to start the Canon Gate service.
+
+For example (Windows):
+
+```bash
+.\test_env\Scripts\Activate.ps1
+```
+
+Then run:
+
 ```bash
 canon-gate demo
 ```
+
+The Runtime Host will execute two scenarios against the running Canon Gate service:
+
+1. Allowed Runtime
+2. Denied Runtime
+
+After completion, inspect both Runtime Sessions in the Operator Console.
 
 You will see the full, two-scenario demonstration run in your terminal. When it's complete, the Operator Console (which was automatically opened) will contain the detailed `RuntimeSession` logs for both the "Allowed" and "Denied" scenarios, ready for your inspection.
 
