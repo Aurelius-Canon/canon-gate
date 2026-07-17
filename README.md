@@ -33,6 +33,7 @@ To keep Canon Gate itself incredibly lightweight and unopinionated, the demonstr
 Note: Gemini CLI and Node.js are only required for the reference Runtime Host demonstration. Canon Gate itself is reasoning-engine agnostic and can be integrated with any system capable of producing a valid `ActionProposal`.
 
 The Canon Gate CLI is a convenience interface for running the reference implementation. It is not required for integrating Canon Gate into your own applications. Production integrations typically communicate directly with the Canon Gate HTTP API using the Runtime Protocol.
+
 ---
 
 ### Step 1 — Install Dependencies
