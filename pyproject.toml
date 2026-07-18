@@ -1,6 +1,6 @@
 [project]
 name = "canon-gate"
-version = "0.5.2"
+version = "0.5.3"
 description = "Reference implementation of a policy-enforced execution layer for AI and automation runtimes."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -28,9 +28,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/aureliuscanon/canon-gate"
-Repository = "https://github.com/aureliuscanon/canon-gate"
-"Bug Tracker" = "https://github.com/aureliuscanon/canon-gate/issues"
+Homepage = "https://www.aureliuscanon.com"
+Repository = "https://github.com/Aurelius-Canon/canon-gate"
+"Bug Tracker" = "https://github.com/Aurelius-Canon/canon-gate/issues"
 
 [project.optional-dependencies]
 dev = [
