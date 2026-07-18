@@ -98,6 +98,16 @@ Then run:
 canon-gate demo
 ```
 
+> 💡 **Note on Probabilistic Outputs**
+>
+> The reference Runtime Host relies on an external reasoning engine (LLM). Because LLMs are probabilistic, they may occasionally return malformed or incomplete JSON instead of a valid ActionProposal.
+>
+> The Runtime Host treats this output as untrusted input. It validates the response before submitting anything to Canon Gate. If validation fails, the workflow stops and no request is sent to Runtime Enforcement.
+>
+> You can observe this behavior in the Operator Console. A RuntimeSession will be recorded, but its timeline will end at the Reasoning or ActionProposal Validation stage. No Runtime Enforcement stage will be present because Canon Gate was never invoked.
+>
+> This behavior is intentional and demonstrates the separation of responsibilities between the Runtime Host and Canon Gate. The Runtime Host is responsible for validating probabilistic model output before deterministic policy enforcement begins.
+
 The Runtime Host will execute two scenarios against the running Canon Gate service:
 
 1. Allowed Runtime
