@@ -25,3 +25,16 @@ Thumbs.db
 
 # Pytest
 .pytest_cache/
+
+# Build artifacts
+dist/
+build/
+*.egg
+
+# Virtual environments
+test_env/
+
+# Runtime generated files
+sessions/
+demonstration_output/
+
