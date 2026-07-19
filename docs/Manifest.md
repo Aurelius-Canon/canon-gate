@@ -30,7 +30,7 @@ A request to `GET /manifest` allows a Runtime Host to dynamically discover the c
           "description": "The name of the script to execute (without the .py extension).",
           "type": "string",
           "required": true,
-          "allowed_values": [ "health_check", "write_demonstration_artifact" ]
+          "allowed_values": [ "fail", "health_check", "write_demonstration_artifact" ]
         },
         {
           "name": "script_args",
@@ -41,7 +41,7 @@ A request to `GET /manifest` allows a Runtime Host to dynamically discover the c
         }
       ],
       "constraints": [
-        "The 'script_name' parameter must be one of the following allowed scripts: ['health_check', 'write_demonstration_artifact']"
+        "The 'script_name' parameter must be one of the following allowed scripts: ['fail', 'health_check', 'write_demonstration_artifact']"
       ]
     },
     {
