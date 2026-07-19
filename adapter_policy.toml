@@ -30,10 +30,19 @@ forbidden_keywords = [
 ]
 
 [execute_script_adapter]
-# An allowlist of script names that the 'execute_script' adapter is
-# permitted to execute. If a script is not in this list, it will be
-# denied at the Egress gate.
-allowed_scripts = [
-    "health_check",
-    "write_demonstration_artifact"
+# An allowlist of script policies. If a script is not defined in this
+# list, it is denied.
+#
+# For each script, `allowed_args` specifies arguments that are permitted.
+# If a proposal's arguments are not a subset of `allowed_args`, it is denied.
+# If `allowed_args` is empty or omitted, NO arguments are allowed.
+scripts = [
+  # This script can be called with --verbose, or with no arguments.
+  { name = "health_check", allowed_args = ["--verbose"] },
+
+  # This script can ONLY be called with no arguments.
+  { name = "write_demonstration_artifact", allowed_args = [] },
+
+  # This script is allowed by policy but designed to fail during execution.
+  { name = "fail", allowed_args = [] },
 ]

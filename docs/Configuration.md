@@ -65,15 +65,20 @@ This ensures that a misconfigured deployment remains secure by default.
     [actions]
     allowed = ["execute_script"]
     ```
--   **`adapter_policy.toml`** provides a specific allow list for just that adapter:
+-   **`adapter_policy.toml`** provides a specific, parameter-aware policy for that adapter:
     ```toml
     [execute_script_adapter]
-    allowed_scripts = [
-        "write_demonstration_artifact",
-        "health_check"
+    # A list of policies for each allowed script.
+    # If a script is not in this list, it is denied by default.
+    scripts = [
+      # This script can be called with --verbose, or with no arguments.
+      { name = "health_check", allowed_args = ["--verbose"] },
+      
+      # This script can ONLY be called with no arguments.
+      { name = "write_demonstration_artifact", allowed_args = [] },
     ]
     ```
-In this scenario, proposing `execute_script` with the parameter `health_check` would be allowed, but proposing it with `shutdown_server` would be blocked by the adapter at the Egress stage.
+In this scenario, proposing `execute_script` with `script_name: "write_demonstration_artifact"` and `script_args: ["--delete"]` would be deterministically blocked by the core runtime at the Egress stage.
 
 ### 6. Architectural Separation
 The separation between `policy.toml` and `adapter_policy.toml` is a deliberate architectural choice. It allows global, high-level governance to be managed independently from the specific, fine-grained execution rules that belong to individual adapters. This strengthens ownership boundaries and improves the overall modularity and security of the system.

@@ -78,8 +78,8 @@ The two distinct phases of Runtime Enforcement.
 -   **Why does it exist?** To provide a high-level, system-wide gate for action types, regardless of their specific parameters.
 
 #### Egress
--   **What is it?** The second phase of validation, performed by the selected adapter. It checks if the specific *parameters* of an action are safe to execute according to `adapter_policy.toml`.
--   **Who owns it?** The Adapter.
+-   **What is it?** The second phase of validation, performed by the Canon Gate core runtime *before* an action is handed to an adapter. It checks if the specific *parameters* of an action are safe to execute according to the adapter-specific policy in `adapter_policy.toml`.
+-   **Who owns it?** The Canon Gate core runtime.
 -   **Why does it exist?** To allow for fine-grained, context-specific validation immediately before execution occurs.
 
 ---
@@ -87,7 +87,7 @@ The two distinct phases of Runtime Enforcement.
 The components for adding functionality and observing the system.
 
 #### Adapters
--   **What is it?** A pluggable component that connects Canon Gate to a real-world system (e.g., a database, an API). It performs Egress validation and executes approved actions against downstream systems.
+-   **What is it?** A pluggable component that connects Canon Gate to a real-world system (e.g., a database, an API). It is a pure execution unit that runs *after* a proposal has been fully validated (both Ingress and Egress) by the core runtime.
 -   **Who owns it?** The integrating application developer.
 -   **Why does it exist?** To bridge the gap between Canon Gate's policy decisions and the application's concrete execution logic, keeping the two cleanly separated.
 
