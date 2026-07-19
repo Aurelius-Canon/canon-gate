@@ -69,12 +69,16 @@ into the final **Runtime Manifest** returned by the `GET /manifest` endpoint. Th
 
 ### 3. Implement Execution Logic
 
-The `execute()` method contains the core logic for carrying out the action. Under the new architecture, it should **focus solely on execution**. Egress policy validation is now handled centrally by the Canon Gate runtime *before* `execute()` is called.
+The `execute()` method contains the core logic for carrying out the action. Under the new architecture, it should **focus solely on execution**. 
 
-The adapter's remaining responsibilities are to:
-1.  Validate the basic parameter schema using the Pydantic model.
-2.  Perform any final, adapter-specific checks (e.g., does the script file exist?).
-3.  Execute the action.
+The adapter's `execute()` method can safely assume that:
+1.  **Request Schema Validation** has already been completed by the API layer (confirming the request is a structurally valid `ActionProposal`).
+2.  **Runtime Enforcement** has successfully completed both Ingress (`policy.toml`) and Egress (`adapter_policy.toml`) validation.
+
+Therefore, the adapter's remaining execution-time responsibilities are limited to:
+1.  **Type-Safe Parsing**: Casting the generic `parameters` dictionary into its specific Pydantic model (e.g., `ScriptAdapterParameters`) for internal type safety.
+2.  **Pre-Execution Sanity Checks**: Performing any final, non-policy system checks (e.g., checking if a local file exists).
+3.  **Action Execution**: Carrying out the actual work.
 
 `canon_gate/boundary/adapters/script_adapter.py`:
 ```python
