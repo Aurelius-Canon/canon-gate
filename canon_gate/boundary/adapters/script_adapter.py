@@ -7,7 +7,6 @@ from typing import Any, Dict
 from pydantic import BaseModel, Field, ValidationError
 
 from canon_gate.core.adapters import BaseAdapter
-from canon_gate.core.config import SCRIPT_ADAPTER_ALLOWED_SCRIPTS
 from canon_gate.core.models import (
     ActionProposal,
     ActionRejected,
@@ -57,12 +56,6 @@ class ScriptAdapter(BaseAdapter):
             params = ScriptAdapterParameters.model_validate(proposal.parameters)
         except ValidationError as e:
             raise ActionRejected(f"Egress validation failed: Invalid parameters: {e}")
-
-        # Egress Validation: Policy check
-        if params.script_name not in SCRIPT_ADAPTER_ALLOWED_SCRIPTS:
-            raise ActionRejected(
-                f"Egress validation failed: Script '{params.script_name}' is not in the list of allowed scripts."
-            )
 
         script_path = SCRIPT_DIRECTORY / f"{params.script_name}.py"
 

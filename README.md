@@ -110,8 +110,8 @@ canon-gate demo
 
 The Runtime Host will execute two scenarios against the running Canon Gate service:
 
-1. Allowed Runtime
-2. Denied Runtime
+1. **Allowed Runtime**: The host requests to write a demonstration artifact. This action is allowed by policy, and the script runs to successfully write a file to `demonstration_output/canon_gate_demonstration.md` on your local filesystem.
+2. **Denied Runtime**: The host requests to delete that same artifact. This action is blocked at the Egress stage, and the file is preserved.
 
 After completion, inspect both Runtime Sessions in the Operator Console.
 

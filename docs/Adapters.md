@@ -67,49 +67,59 @@ During application startup, Canon Gate automatically discovers every registered 
 
 into the final **Runtime Manifest** returned by the `GET /manifest` endpoint. This allows independent client runtimes (like the Runtime Host) to discover your adapter's interface and dynamic constraints dynamically before proposing an action.
 
-### 3. Implement Policy-Driven Execution
+### 3. Implement Execution Logic
 
-The `execute()` method contains the core logic. It should **not** contain hardcoded rules. Instead, it validates the incoming `ActionProposal`'s parameters against your Pydantic model and policies loaded from `adapter_policy.toml`.
+The `execute()` method contains the core logic for carrying out the action. Under the new architecture, it should **focus solely on execution**. 
+
+The adapter's `execute()` method can safely assume that:
+1.  **Request Schema Validation** has already been completed by the API layer (confirming the request is a structurally valid `ActionProposal`).
+2.  **Runtime Enforcement** has successfully completed both Ingress (`policy.toml`) and Egress (`adapter_policy.toml`) validation.
+
+Therefore, the adapter's remaining execution-time responsibilities are limited to:
+1.  **Type-Safe Parsing**: Casting the generic `parameters` dictionary into its specific Pydantic model (e.g., `ScriptAdapterParameters`) for internal type safety.
+2.  **Pre-Execution Sanity Checks**: Performing any final, non-policy system checks (e.g., checking if a local file exists).
+3.  **Action Execution**: Carrying out the actual work.
 
 `canon_gate/boundary/adapters/script_adapter.py`:
 ```python
-from canon_gate.core.config import SCRIPT_ADAPTER_ALLOWED_SCRIPTS
-
 def execute(self, proposal: ActionProposal) -> Dict[str, Any]:
     """
-    Executes a script after performing Egress validation.
+    Executes a script. Egress policy validation is handled by the core runtime.
     """
     try:
         params = ScriptAdapterParameters.model_validate(proposal.parameters)
     except ValidationError as e:
-        raise ActionRejected(f"Egress validation failed: Invalid parameters: {e}")
+        raise ActionRejected(f"Invalid parameters: {e}")
 
-    # Egress Validation: Check parameters against a policy loaded from config.
-    # SCRIPT_ADAPTER_ALLOWED_SCRIPTS is loaded from adapter_policy.toml
-    if params.script_name not in SCRIPT_ADAPTER_ALLOWED_SCRIPTS:
-        raise ActionRejected(
-            f"Egress validation failed: Script '{params.script_name}' is not in the list of allowed scripts."
-        )
+    # Adapter-specific check: does the script file exist?
+    script_path = SCRIPT_DIRECTORY / f"{params.script_name}.py"
+    if not script_path.exists():
+        raise ActionRejected(f"Script '{params.script_name}.py' not found.")
     
     # ... (rest of execution logic) ...
 ```
 
 ### 4. Configure the Egress Policy
 
-The adapter's logic depends on a policy from `adapter_policy.toml`. This file defines the specific, deterministic rules your adapter will enforce during Egress validation.
+The core runtime validates every proposal against the Egress policy defined in `adapter_policy.toml`. For the `execute_script` adapter, this policy now supports parameter-level validation, allowing you to define exactly which arguments are permitted for each script.
 
 `adapter_policy.toml`:
 ```toml
 [execute_script_adapter]
-# An allowlist of script names that the 'execute_script' adapter is
-# permitted to execute. If a script is not in this list, it will be
-# denied at the Egress gate.
-allowed_scripts = [
-    "health_check",
-    "fail",
-    "write_demonstration_artifact",
+# A list of policies for each allowed script.
+# If a script is not in this list, it is denied by default.
+scripts = [
+  # This script can only be called with the --verbose argument.
+  { name = "health_check", allowed_args = ["--verbose"] },
+  
+  # This script CANNOT be called with any arguments.
+  { name = "write_demonstration_artifact", allowed_args = [] },
+
+  # This script is allowed by policy but designed to fail during execution.
+  { name = "fail", allowed_args = [] },
 ]
 ```
+This new structure is the key to fine-grained, deterministic control. If a proposal for `write_demonstration_artifact` includes any arguments, the Canon Gate runtime will deny it before it ever reaches the adapter.
 
 ### 5. Register the Adapter for Runtime Discovery
 

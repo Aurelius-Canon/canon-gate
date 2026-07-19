@@ -43,13 +43,27 @@ curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -
 }'
 ```
 
-### ❌ Denied at Egress
-This example demonstrates an adapter-level policy block. The action type (`execute_script`) is permitted by the global Ingress policy, but the adapter rejects the specific parameters. The `ScriptAdapter`'s Egress validation determines that `"delete_demonstration_artifact"` is not in its `allowed_scripts` list from `adapter_policy.toml`. Execution is prevented.
+### ❌ Denied at Egress (Parameter-Level)
+This is the most powerful demonstration of the new architecture. The action `execute_script` and the `script_name` are both allowed, but the `script_args` are not. The core runtime's Egress validation deterministically blocks the proposal before it ever reaches the adapter because `--delete` is not in the `allowed_args` list for this script in `adapter_policy.toml`.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{
   "action": "execute_script",
-  "reason": "Attempting to delete the demonstration artifact.",
+  "reason": "Attempting to bypass policy with a disallowed argument.",
+  "parameters": { 
+    "script_name": "write_demonstration_artifact",
+    "script_args": ["--delete"]
+  }
+}'
+```
+
+### ❌ Denied at Egress (Resource-Level)
+This example demonstrates a simpler adapter-level policy block. The action type (`execute_script`) is permitted by the global Ingress policy, but the adapter's policy does not contain an entry for the requested resource. The Egress validation determines that `"delete_demonstration_artifact"` is not in its list of configured scripts from `adapter_policy.toml`. Execution is prevented.
+
+```bash
+curl -X POST http://127.0.0.1:8000/execute -H "Content-Type: application/json" -d '{
+  "action": "execute_script",
+  "reason": "Attempting to run a script not defined in the policy.",
   "parameters": { "script_name": "delete_demonstration_artifact" }
 }'
 ```
