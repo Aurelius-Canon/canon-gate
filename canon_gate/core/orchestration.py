@@ -2,11 +2,42 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+from .config import SCRIPT_ADAPTER_POLICIES
 from .policy import validate_agent_output
 from .models import ActionProposal, GateDecision, ExecutionResult, ActionRejected
 
 if TYPE_CHECKING:
     from .adapters import BaseAdapter
+
+
+def _egress_validation(proposal: ActionProposal, adapter_registry: dict[str, "BaseAdapter"]) -> list[str]:
+    """
+    Performs Egress validation against adapter-specific policies.
+    Returns a list of error strings if validation fails.
+    """
+    errors = []
+    if proposal.action == "execute_script":
+        script_name = proposal.parameters.get("script_name")
+        if not script_name:
+            errors.append("Parameter 'script_name' is required for action 'execute_script'.")
+            return errors
+
+        # Find the policy for the requested script.
+        script_policy = next((p for p in SCRIPT_ADAPTER_POLICIES if p.name == script_name), None)
+
+        if not script_policy:
+            errors.append(f"Script '{script_name}' is not in the list of allowed scripts.")
+            return errors
+
+        # Check the arguments against the policy.
+        proposed_args = set(proposal.parameters.get("script_args", []))
+        if not proposed_args.issubset(script_policy.allowed_args):
+            denied_args = proposed_args - script_policy.allowed_args
+            errors.append(f"Arguments for script '{script_name}' are not allowed: {list(denied_args)}")
+
+    # (Future Egress validation for other adapters would go here)
+
+    return errors
 
 
 def run_execute_flow(
@@ -43,7 +74,7 @@ def run_execute_flow(
             execution=None,
         )
 
-    # Ingress validation passed, proceed to find adapter.
+    # Find the adapter before proceeding.
     adapter = adapter_registry.get(proposal.action)
     if not adapter:
         error = f"No execution adapter registered for action: '{proposal.action}'"
@@ -58,8 +89,13 @@ def run_execute_flow(
             execution=None,
         )
 
-    # Adapter found, proceed to execution with egress validation.
+    # Ingress validation passed, proceed to Egress validation.
     try:
+        egress_errors = _egress_validation(proposal, adapter_registry)
+        if egress_errors:
+            raise ActionRejected(", ".join(egress_errors))
+
+        # Egress validation passed, proceed to execution.
         execution_data = adapter.execute(proposal)
         execution_result = ExecutionResult(
             status=execution_data.get("status", "unknown"),
@@ -72,12 +108,12 @@ def run_execute_flow(
             proposal=proposal,
             allowed=True,
             errors=[],
-            passed_checks=validation_result.passed_checks + ["adapter_found"],
+            passed_checks=validation_result.passed_checks + ["adapter_found", "adapter_egress_validation"],
             failed_checks=[],
             execution=execution_result,
         )
     except ActionRejected as e:
-        # Egress validation within the adapter raised a specific rejection.
+        # Egress validation (either in core or adapter) raised a specific rejection.
         error = f"Adapter rejected action '{proposal.action}': {e}"
         return GateDecision(
             source=source,

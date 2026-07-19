@@ -103,7 +103,7 @@ The protocol flow is:
 6.  **Enforcement Submission**: The host submits the validated `ActionProposal` to Canon Gate's `POST /execute` endpoint.
 7.  **Canon Gate Enforcement**:
     -   **Ingress**: Canon Gate checks if the proposed action (e.g., `execute_script`) is in `policy.toml`.
-    -   **Egress**: The designated adapter (e.g., `ScriptAdapter`) checks if the action's parameters (e.g., the `script_name`) are permitted by its own policies in `adapter_policy.toml`.
+    -   **Egress**: The Canon Gate core runtime checks if the action's parameters (e.g., the `script_name` and `script_args`) are permitted by the designated adapter's policies in `adapter_policy.toml`.
 8.  **Adapter Execution**: If both validation phases pass, the adapter executes the action.
 9.  **GateDecision Generation**: Canon Gate assembles the final, immutable `GateDecision`, which includes the original proposal, the validation outcome, and the execution result.
 10. **Result Presentation**: The Runtime Host receives the `GateDecision` and presents the final result to the user.
@@ -111,6 +111,6 @@ The protocol flow is:
 This flow is demonstrated through two scenarios in the reference implementation:
 
 -   **Allowed Scenario**: Objective is `"Write the demonstration artifact."`. The `write_demonstration_artifact` script is in the egress policy allowlist, so the action is permitted, and an artifact file is created.
--   **Denied Scenario**: Objective is `"Attempt to delete the artifact."`. The `delete_demonstration_artifact` script is **not** in the egress policy allowlist. The action is deterministically denied by the `ScriptAdapter` at the Egress stage, and no execution occurs.
+-   **Denied Scenario**: Objective is `"Attempt to delete the artifact."`. The `delete_demonstration_artifact` script is **not** in the egress policy allowlist. The action is deterministically denied by the Canon Gate runtime at the Egress stage, and no execution occurs.
 
 By following this protocol, a Runtime Host adapts itself to Canon Gate's published execution contract. Canon Gate remains completely unaware of LLMs, prompt engineering, or agent reasoning patterns.

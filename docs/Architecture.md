@@ -78,7 +78,7 @@ Canon Gate's architecture provides two complementary runtime capabilities:
 The two validation phases are:
 
 -   **Phase 1: Ingress Validation (The `Core`)**: The `canon_gate.core` package asks, "Is this *type* of action allowed?" by checking the proposal against `policy.toml`.
--   **Phase 2: Egress Validation (The `Adapter`)**: Before execution, the specific `Adapter` asks, "Are the *parameters* for this action safe?" This is governed by a separate `adapter_policy.toml` and verified by the adapter's own Pydantic parameter schemas.
+-   **Phase 2: Egress Validation (The `Core`, guided by `Adapter` Policy)**: Before execution, the `canon_gate.core` runtime asks, "Are the *parameters* for this action safe?" This is governed by `adapter_policy.toml`.
 
 The `core` and `boundary` packages facilitate this:
 

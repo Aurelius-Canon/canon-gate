@@ -98,3 +98,32 @@ def test_execute_endpoint_blocked_by_egress_validation(
     assert "Adapter rejected action" in data["errors"][0]
     assert "forbidden keyword: 'drop'" in data["errors"][0]
     assert data["proposal"] == proposal
+
+
+def test_execute_endpoint_blocked_by_script_arg_policy(
+    client: TestClient, monkeypatch
+):
+    """
+    Tests that a proposal is denied if the script arguments are not allowed
+    by the new, centralized Egress policy for the script adapter.
+    """
+    # This test relies on the default adapter_policy.toml, so we just need
+    # to ensure the action itself is allowed by the Ingress policy.
+    monkeypatch.setattr("canon_gate.core.policy.ALLOWED_ACTIONS", {"execute_script"})
+
+    proposal = {
+        "action": "execute_script",
+        "reason": "Testing disallowed argument",
+        "parameters": {
+            "script_name": "write_demonstration_artifact",
+            "script_args": ["--delete"],
+        },
+    }
+    response = client.post("/execute", json=proposal)
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["allowed"] is False
+    assert "Adapter rejected action" in data["errors"][0]
+    assert "Arguments for script 'write_demonstration_artifact' are not allowed" in data["errors"][0]
+    assert data["proposal"] == proposal

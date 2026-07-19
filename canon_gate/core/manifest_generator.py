@@ -4,7 +4,7 @@ from canon_gate.core.adapters import BaseAdapter
 from canon_gate.core.config import (
     ALLOWED_ACTIONS,
     RUN_QUERY_FORBIDDEN_KEYWORDS,
-    SCRIPT_ADAPTER_ALLOWED_SCRIPTS,
+    SCRIPT_ADAPTER_POLICIES,
 )
 from canon_gate.core.models import Manifest, ManifestAction, ManifestParameter
 
@@ -46,11 +46,12 @@ def generate_manifest(adapter_registry: Dict[str, BaseAdapter]) -> Manifest:
 
             # POLICY ENRICHMENT: Layer on the runtime constraints from config
             if action_name == "execute_script":
+                allowed_script_names = sorted([p.name for p in SCRIPT_ADAPTER_POLICIES])
                 for param in manifest_action.parameters:
                     if param.name == "script_name":
-                        param.allowed_values = sorted(list(SCRIPT_ADAPTER_ALLOWED_SCRIPTS))
+                        param.allowed_values = allowed_script_names
                 manifest_action.constraints.append(
-                    f"The 'script_name' parameter must be one of the following allowed scripts: {sorted(list(SCRIPT_ADAPTER_ALLOWED_SCRIPTS))}"
+                    f"The 'script_name' parameter must be one of the following allowed scripts: {allowed_script_names}"
                 )
 
             if action_name == "run_query":
