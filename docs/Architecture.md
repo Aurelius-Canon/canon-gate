@@ -84,3 +84,18 @@ The `core` and `boundary` packages facilitate this:
 
 -   **`canon_gate.core`**: This is the pure, isolated, and secure validation engine. It has no knowledge of the outside world (e.g., HTTP, file systems).
 -   **`canon_gate.boundary`**: This is the interaction layer that connects the `core` to the outside world, sets up adapter configurations, and orchestrates the request flows.
+
+## 🛡️ Upstream Responsibility: The UNSATISFIABLE Pattern (Fail-Fast)
+
+To keep Canon Gate lightweight, stateless, and completely proposal-centric, the framework intentionally delegates the mapping of "Human Objectives" to the upstream client (the Runtime Host). Canon Gate is designed to answer the question, "Is this specific `ActionProposal` permitted?" It is *not* designed to answer, "Does this proposal satisfy the user's intent?"
+
+Therefore, maintaining alignment between human intent and execution is a critical, non-negotiable responsibility of the **Runtime Host**:
+
+1.  **Semantic Mapping**: The client's reasoning engine (e.g., an LLM) must map the user's high-level objective to the documented capabilities in the discovered `/manifest`.
+2.  **Deterministic Failure**: If no capability in the manifest semantically satisfies the objective, the client's reasoning engine **must NOT** creatively fabricate an `ActionProposal` or substitute an unrelated action (which would lead to "semantic drift").
+3.  **Graceful Termination**: Instead, the reasoning engine must explicitly return an `UNSATISFIABLE` outcome, and the Runtime Host must terminate execution gracefully **before** submitting anything to Canon Gate.
+
+By enforcing this boundary, we ensure that:
+-   **Reasoning failures fail fast** on the client-side.
+-   **Canon Gate remains highly secure** and unpolluted by semantic reasoning, planning, or ontology logic.
+

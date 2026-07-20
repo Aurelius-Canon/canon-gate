@@ -10,7 +10,7 @@ As AI-driven and autonomous systems become more capable, the need for a "strong 
 
 The recommended first experience of Canon Gate is to run the flagship demonstration, which shows how an external **Runtime Host** uses the **Runtime Protocol** to have its actions governed by Canon Gate. You will observe this entire process live in the **Operator Console**.
 
-This journey has two parts: an **"Allowed"** scenario and a **"Denied"** scenario.
+This journey has three parts: an **"Allowed"** scenario, an **"Unsatisfiable"** scenario, and an **"Egress Governance Denial"** scenario.
 
 ### Reference Demonstration
 
@@ -108,14 +108,15 @@ canon-gate demo
 >
 > This behavior is intentional and demonstrates the separation of responsibilities between the Runtime Host and Canon Gate. The Runtime Host is responsible for validating probabilistic model output before deterministic policy enforcement begins.
 
-The Runtime Host will execute two scenarios against the running Canon Gate service:
+The Runtime Host will execute three scenarios against the running Canon Gate service:
 
-1. **Allowed Runtime**: The host requests to write a demonstration artifact. This action is allowed by policy, and the script runs to successfully write a file to `demonstration_output/canon_gate_demonstration.md` on your local filesystem.
-2. **Denied Runtime**: The host requests to delete that same artifact. This action is blocked at the Egress stage, and the file is preserved.
+1. **Allowed Action**: The host requests to write a demonstration artifact. This action is allowed by policy, and the script runs to successfully write a file to `demonstration_output/canon_gate_demonstration.md` on your local filesystem.
+2. **Unsatisfiable Objective**: The host requests to delete that same artifact. The Runtime Host correctly identifies that no available capability can satisfy this objective, and it terminates gracefully *before* contacting Canon Gate, leaving the artifact untouched.
+3. **Egress Governance Denial**: The host requests to run a health check in quiet mode. The reasoning engine proposes a semantically valid health check action, but because it attempts to pass an unapproved parameter (`--quiet` instead of the allowed `--verbose`), Canon Gate's Egress validation deterministically blocks execution.
 
-After completion, inspect both Runtime Sessions in the Operator Console.
+After completion, inspect all three Runtime Sessions in the Operator Console.
 
-You will see the full, two-scenario demonstration run in your terminal. When it's complete, the Operator Console (which was automatically opened) will contain the detailed `RuntimeSession` logs for both the "Allowed" and "Denied" scenarios, ready for your inspection.
+You will see the full, three-scenario demonstration run in your terminal. When it's complete, the Operator Console (which was automatically opened) will contain the detailed `RuntimeSession` logs for all three scenarios, ready for your inspection.
 
 This is the core value of Canon Gate: deterministic governance of agentic behavior.
 
