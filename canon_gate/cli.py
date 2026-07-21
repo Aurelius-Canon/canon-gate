@@ -2,7 +2,33 @@ import uvicorn
 import typer
 from typing_extensions import Annotated
 
-app = typer.Typer()
+# --- CLI Description & Onboarding ---
+CLI_DESCRIPTION = """
+**Canon Gate**
+
+A reference implementation of deterministic runtime governance for AI agents and automated systems.
+"""
+
+CLI_QUICK_START = """
+**Quick Start**
+
+1. Create the example policy configuration:
+   `canon-gate init`
+
+2. Start the Canon Gate runtime in another terminal:
+   `canon-gate serve`
+
+3. Execute the reference governed workflow:
+   `canon-gate demo`
+"""
+
+# --- Typer App Initialization ---
+app = typer.Typer(
+    rich_markup_mode="markdown",
+    help=CLI_DESCRIPTION,
+    epilog=CLI_QUICK_START,
+    add_completion=False, # Simplifies the help menu
+)
 
 @app.command()
 def serve(
