@@ -63,6 +63,11 @@ The key data structures that flow through the system.
 -   **Who owns it?** Canon Gate.
 -   **Why does it exist?** To provide a definitive, auditable record of whether an action was allowed or denied, why, and what the result of its execution was.
 
+#### UNSATISFIABLE
+-   **What is it?** A structured response from a reasoning engine indicating that a user's objective cannot be met with the available tools. This is a critical concept for preventing "semantic drift," where an LLM might otherwise invent an incorrect action.
+-   **Who owns it?** The reasoning engine generates it; the Runtime Host must correctly interpret it.
+-   **Why does it exist?** To provide an explicit "escape hatch" that allows a Runtime Host to fail gracefully without sending an invalid or semantically incorrect proposal to Canon Gate.
+
 #### RuntimeSession
 -   **What is it?** A first-class architectural object that records the complete, end-to-end lifecycle of a single Runtime Protocol execution. It contains metadata like the `runtime_identifier`, `human_objective`, and a detailed `timeline` of events.
 -   **Who owns it?** The Runtime Host. The reference Operator Console receives, persists, and visualizes these sessions. Canon Gate has no awareness of them.
