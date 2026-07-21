@@ -14,7 +14,7 @@ This experience demonstrates:
 -   Client-side termination for `Unsatisfiable` objectives
 -   `Runtime Host` orchestration
 -   Observation via the `Operator Console`
--   `GateDecision` generation for `Allowed`, `Egress Denied`, and client-aborted scenarios
+-   `GateDecision` generation for `Allowed` and `Egress Denied` scenarios
 
 The recommended way to experience this is by following the "Golden Path" walkthrough in the main `README.md`. This is the canonical first experience for any new user.
 
