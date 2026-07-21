@@ -18,10 +18,12 @@ You **MUST** adhere to these architectural principles at all times.
   - **`runtime_host/` (Orchestration)**: Owns the client-side protocol and reasoning engine interaction.
   - **`operator_console/` (Observation)**: Owns the operational UI and the persistence layer for session data.
 
-- **The Runtime Protocol is Immutable**: The interaction flow between the Runtime Host and Canon Gate is fixed. Do not alter the protocol steps.
+-   **The Runtime Protocol is Immutable**: The interaction flow between the Runtime Host and Canon Gate is fixed. Do not alter the protocol steps.
   - *See [docs/RuntimeProtocol.md](./docs/RuntimeProtocol.md) for the full protocol.*
 
-- **Adapters Own Execution**: Canon Gate owns policy, but adapters own the actual execution of tasks. Never place execution logic inside the Canon Gate core.
+-   **Upstream Clients Must Fail Fast (The `UNSATISFIABLE` Invariant)**: When building or modifying a Runtime Host (or any upstream client), the client **MUST** be designed to fail fast. If a human objective cannot be semantically satisfied by any capability in the discovered manifest, the client must explicitly identify the objective as `UNSATISFIABLE` and terminate execution gracefully **before** sending a proposal to Canon Gate. It must never fabricate or substitute a different action.
+
+-   **Adapters Own Execution**: Canon Gate owns policy, but adapters own the actual execution of tasks. Never place execution logic inside the Canon Gate core.
   - *See [docs/Adapters.md](./docs/Adapters.md) for how to build adapters.*
 
 ---

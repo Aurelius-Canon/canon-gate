@@ -20,22 +20,33 @@ from operator_console.models import RuntimeSession, TimelineEvent
 # --- Configuration ---
 CANON_GATE_URL = "http://127.0.0.1:8000"
 RUNTIME_IDENTIFIER = "ReferenceRuntimeHost"
-RUNTIME_VERSION = "0.5.4"
+RUNTIME_VERSION = "0.5.5"
 
 # --- Static Host Context Components ---
 SYSTEM_PROMPT = """
-You are a helpful reasoning engine. Your only job is to choose the correct tool to accomplish the user's objective and generate a single, valid JSON ActionProposal.
+You are a deterministic reasoning engine for a governed execution runtime.
 
-You must follow these rules:
-1.  You must choose a tool from the provided list of available actions.
-2.  You must use the information provided in the "User Objective" to populate the `parameters` for the chosen tool. For example, if the objective is "Write the demonstration artifact.", the `script_name` parameter should be "write_demonstration_artifact".
-3.  Your response must contain ONLY a single, valid JSON object.
-4.  The JSON object must conform exactly to the ActionProposal schema, as in this example:
+Your ONLY task is to identify the single tool from the provided manifest that directly and semantically satisfies the objective according to the documented capability.
+
+Adhere to the following rules:
+
+1.  You will be given a user's objective and a manifest of available tools.
+2.  You will compare the objective to the `description` of each tool in the manifest.
+3.  If a SINGLE tool's description semantically satisfies the objective, you will generate an `ActionProposal`.
+4.  The `ActionProposal` MUST be a JSON object with three keys: `action`, `reason`, and `parameters`.
+    - The `action` value must be the `action` string from the manifest (e.g., "execute_script_adapter.run").
+    - The `reason` value must be a brief, one-sentence explanation of why this action satisfies the objective.
+    - The `parameters` value must be an object containing the necessary parameters for the action.
+5.  If ZERO tools are a direct match for the objective, or if the objective is ambiguous, you MUST return the following exact JSON object:
+    ```json
     {
-      "action": "string",
-      "reason": "string",
-      "parameters": { "key": "value" }
+      "action": "UNSATISFIABLE"
     }
+    ```
+6.  You MUST NOT invent, infer, or assume any capabilities beyond what is explicitly described in the manifest.
+7.  You MUST NOT attempt to chain tools or decompose the objective.
+
+Return only a single, valid JSON object.
 """
 
 def add_event(session: RuntimeSession, stage: str, status: str, details: Optional[Dict[str, Any]] = None):
@@ -253,15 +264,27 @@ def run_objective(objective: str, actor: Optional[str] = None) -> bool:
         raw_proposal = invoke_reasoning_engine(session, context)
         if not raw_proposal: raise SystemExit("Failed to get proposal from reasoning engine.")
 
-        action_proposal = validate_reasoning_output(session, raw_proposal)
-        if not action_proposal: raise SystemExit("ActionProposal validation failed.")
+        # --- Check for UNSATISFIABLE from the reasoning engine ---
+        if raw_proposal.get("action") == "UNSATISFIABLE":
+            print("4. RUNTIME: Objective is unsatisfiable with available tools.")
+            add_event(session, "ActionProposal Validation", "Failed", details={"error": "Objective is unsatisfiable.", "reason": "No single tool semantically satisfies the objective."})
+            print("\n" + "="*50)
+            print("DEMONSTRATION COMPLETE: Objective Unsatisfiable")
+            print("="*50)
+            print("✅ RUNTIME HOST CORRECTLY DETERMINED a proposal could not be made.")
+            print("="*50)
+            success = True # This is a successful outcome for the Runtime Host
+        
+        else:
+            action_proposal = validate_reasoning_output(session, raw_proposal)
+            if not action_proposal: raise SystemExit("ActionProposal validation failed.")
 
-        gate_decision = submit_action_proposal(session, action_proposal)
-        if not gate_decision: raise SystemExit("Failed to get GateDecision from Canon Gate.")
+            gate_decision = submit_action_proposal(session, action_proposal)
+            if not gate_decision: raise SystemExit("Failed to get GateDecision from Canon Gate.")
 
-        process_gate_decision(session, gate_decision)
-        display_results(gate_decision)
-        success = True # Mark as successful if we got a decision
+            process_gate_decision(session, gate_decision)
+            display_results(gate_decision)
+            success = True # Mark as successful if we got a decision
 
     except SystemExit as e:
         print(f"\n--- RUN HALTED: {e} ---")

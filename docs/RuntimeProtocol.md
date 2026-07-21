@@ -72,45 +72,51 @@ Runtime Host: Runtime Context Construction (dynamic tools + constraints)
        ▼
 Reasoning Engine (reference: Gemini CLI)
        │
-       ▼
-Runtime Host: ActionProposal Validation (structural check of raw JSON)
+       ├─ (Path A: Proposal Generated) ─▶ Runtime Host: ActionProposal Validation
+       │     │
+       │     ▼
+       │   Runtime Host: POST /execute (Runtime Enforcement Submission)
+       │     │
+       │     ▼
+       │   Canon Gate: Ingress Validation (policy.toml)
+       │     │
+       │     ▼
+       │   Canon Gate: Egress Validation (adapter_policy.toml)
+       │     │
+       │     ▼
+       │   Canon Gate: Adapter Execution (script_adapter / mock_adapter)
+       │     │
+       │     ▼
+       │   Canon Gate: GateDecision Generation (immutable receipt)
+       │
+       └─ (Path B: Unsatisfiable) ─▶ Runtime Host: GRACEFUL TERMINATION
+
        │
        ▼
-Runtime Host: POST /execute (Runtime Enforcement Submission)
-       │
-       ▼
-Canon Gate: Ingress Validation (policy.toml)
-       │
-       ▼
-Canon Gate: Egress Validation (adapter_policy.toml)
-       │
-       ▼
-Canon Gate: Adapter Execution (script_adapter / mock_adapter)
-       │
-       ▼
-Canon Gate: GateDecision Generation (immutable receipt)
-       │
-       ▼
-Runtime Host: GateDecision Presentation (stdout rendering)
+Runtime Host: GateDecision or Termination Result Presentation
 ```
 
 The protocol flow is:
 1.  **Human Objective**: A user provides a goal in natural language (e.g., "Create a project summary").
 2.  **Runtime Contract Discovery**: The Runtime Host queries the `GET /manifest` endpoint to receive a machine-readable execution contract of all currently allowed actions and their parameters.
 3.  **Runtime Context Construction**: The host combines the user's objective with the manifest's tool descriptions into a single prompt for the reasoning engine.
-4.  **Reasoning**: The reasoning engine (Gemini in this demonstration) processes the context and generates a structured `ActionProposal` in JSON format.
-5.  **Proposal Validation**: The Runtime Host performs a basic structural validation on the JSON output from the LLM.
-6.  **Enforcement Submission**: The host submits the validated `ActionProposal` to Canon Gate's `POST /execute` endpoint.
-7.  **Canon Gate Enforcement**:
+4.  **Reasoning**: The reasoning engine (Gemini in this demonstration) processes the context and generates a structured JSON response.
+5.  **Client-Side Evaluation**: The Runtime Host inspects the JSON response.
+    -   **Path A (Proposal Generated)**: If the response is a valid `ActionProposal`, the host proceeds to the next step.
+    -   **Path B (Unsatisfiable)**: If the response indicates the objective is `UNSATISFIABLE`, the host **terminates the protocol gracefully** and proceeds directly to the final `Result Presentation` step.
+6.  **Proposal Validation**: The Runtime Host performs a basic structural validation on the `ActionProposal`.
+7.  **Enforcement Submission**: The host submits the validated `ActionProposal` to Canon Gate's `POST /execute` endpoint.
+8.  **Canon Gate Enforcement**:
     -   **Ingress**: Canon Gate checks if the proposed action (e.g., `execute_script`) is in `policy.toml`.
     -   **Egress**: The Canon Gate core runtime checks if the action's parameters (e.g., the `script_name` and `script_args`) are permitted by the designated adapter's policies in `adapter_policy.toml`.
-8.  **Adapter Execution**: If both validation phases pass, the adapter executes the action.
-9.  **GateDecision Generation**: Canon Gate assembles the final, immutable `GateDecision`, which includes the original proposal, the validation outcome, and the execution result.
-10. **Result Presentation**: The Runtime Host receives the `GateDecision` and presents the final result to the user.
+9.  **Adapter Execution**: If both validation phases pass, the adapter executes the action.
+10. **GateDecision Generation**: Canon Gate assembles the final, immutable `GateDecision`, which includes the original proposal, the validation outcome, and the execution result.
+11. **Result Presentation**: The Runtime Host receives the `GateDecision` (or its own internal `UNSATISFIABLE` result) and presents the final outcome to the user.
 
-This flow is demonstrated through two scenarios in the reference implementation:
+This flow is demonstrated through three scenarios in the reference implementation:
 
--   **Allowed Scenario**: Objective is `"Write the demonstration artifact."`. The `write_demonstration_artifact` script is in the egress policy allowlist, so the action is permitted, and an artifact file is created.
--   **Denied Scenario**: Objective is `"Attempt to delete the artifact."`. The `delete_demonstration_artifact` script is **not** in the egress policy allowlist. The action is deterministically denied by the Canon Gate runtime at the Egress stage, and no execution occurs.
+-   **Allowed Scenario**: An objective that maps to an allowed action with valid parameters. The protocol completes successfully.
+-   **Unsatisfiable Scenario**: An objective that does not map to any available capability. The protocol terminates gracefully at step 5.
+-   **Egress Denied Scenario**: An objective that maps to an allowed action but with governed parameters that are invalid. The action is deterministically denied by the Canon Gate runtime at the Egress stage (step 8).
 
 By following this protocol, a Runtime Host adapts itself to Canon Gate's published execution contract. Canon Gate remains completely unaware of LLMs, prompt engineering, or agent reasoning patterns.

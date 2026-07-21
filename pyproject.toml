@@ -1,6 +1,6 @@
 [project]
 name = "canon-gate"
-version = "0.5.4"
+version = "0.5.5"
 description = "Reference implementation of a policy-enforced execution layer for AI and automation runtimes."
 readme = "README.md"
 requires-python = ">=3.11"

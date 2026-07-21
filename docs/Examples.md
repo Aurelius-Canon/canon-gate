@@ -11,9 +11,10 @@ This is the **flagship demonstration** of the repository. It demonstrates the co
 This experience demonstrates:
 -   `Runtime Discovery` (`GET /manifest`)
 -   `Runtime Enforcement` (`POST /execute`)
+-   Client-side termination for `Unsatisfiable` objectives
 -   `Runtime Host` orchestration
 -   Observation via the `Operator Console`
--   `GateDecision` generation for both `Allowed` and `Denied` scenarios
+-   `GateDecision` generation for `Allowed` and `Egress Denied` scenarios
 
 The recommended way to experience this is by following the "Golden Path" walkthrough in the main `README.md`. This is the canonical first experience for any new user.
 

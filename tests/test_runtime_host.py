@@ -161,3 +161,68 @@ def test_e2e_flow_denied(
 
     assert session.final_gate_decision == mock_gate_decision_denied
     assert session.execution_result is None
+
+
+@patch("runtime_host.main.requests.post")
+@patch("runtime_host.main.subprocess.run")
+@patch("runtime_host.main.requests.get")
+@patch("runtime_host.main.shutil.which")
+@patch("argparse.ArgumentParser.parse_args")
+def test_e2e_flow_unsatisfiable(
+    mock_parse_args, mock_which, mock_requests_get, mock_subprocess_run, mock_requests_post,
+    mock_manifest
+):
+    """
+    Tests the execution flow when the reasoning engine determines an objective
+    is UNSATISFIABLE. It verifies that the Runtime Host terminates execution
+    gracefully and does NOT submit an ActionProposal to Canon Gate.
+    """
+    # --- Mocks Setup ---
+    mock_parse_args.return_value = MagicMock(objective="Delete everything.", actor=None)
+    mock_which.return_value = "/path/to/gemini"
+    mock_requests_get.return_value = MagicMock(json=lambda: mock_manifest)
+    
+    # Mock LLM returning UNSATISFIABLE
+    mock_llm_response = MagicMock()
+    mock_llm_response.stdout = json.dumps({"action": "UNSATISFIABLE"})
+    mock_subprocess_run.return_value = mock_llm_response
+    
+    # Mocks for POST. We expect ONLY ONE post call (to the console),
+    # because /execute should be bypassed.
+    mock_requests_post.return_value = MagicMock()
+
+    # --- Execution ---
+    runtime_host.main.main()
+
+    # --- Assertions ---
+    # Crucial Assertion: requests.post should have been called exactly ONCE
+    # (only for /console/sessions). It should NOT have been called for /execute.
+    assert mock_requests_post.call_count == 1
+    
+    console_post_call = mock_requests_post.call_args_list[0]
+    assert console_post_call.args[0].endswith("/console/sessions")
+    session_data = console_post_call.kwargs["json"]
+    
+    session = RuntimeSession.model_validate(session_data)
+    assert session.human_objective == "Delete everything."
+    assert session.final_gate_decision is None  # No decision from Canon Gate
+
+    # Validate timeline
+    timeline = {event.stage: event for event in session.timeline_events}
+    assert timeline["Session Start"].status == "Completed"
+    assert timeline["Runtime Discovery"].status == "Completed"
+    assert timeline["Host Context Assembly"].status == "Completed"
+    assert timeline["Reasoning"].status == "Completed"
+    
+    # The validation step should fail because it was unsatisfiable, which is the expected outcome
+    assert timeline["ActionProposal Validation"].status == "Failed"
+    assert timeline["ActionProposal Validation"].details["error"] == "Objective is unsatisfiable."
+    
+    # These stages should NOT exist in the timeline because they were bypassed
+    assert "Runtime Enforcement" not in timeline
+    assert "Canon Gate: Ingress Validation" not in timeline
+    assert "Canon Gate: Egress Validation" not in timeline
+    assert "Canon Gate: Adapter Execution" not in timeline
+    
+    assert timeline["Session End"].status == "Completed"
+

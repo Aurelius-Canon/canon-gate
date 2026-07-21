@@ -25,7 +25,7 @@ For each session, the console allows you to inspect three key areas:
 A high-level grid displaying the most important metadata for the session, including:
 - **Overall Status**: `Allowed`, `Denied`, or `Failed`.
 - **Human Objective**: The initial request that started the session.
-- **Runtime Identifier**: The name and version of the client runtime (e.g., `ReferenceRuntimeHost/0.5.4`).
+- **Runtime Identifier**: The name and version of the client runtime (e.g., `ReferenceRuntimeHost/0.5.5`).
 - **Actor Identifier**: An optional identifier for the specific agent or user operating within the runtime.
 - **Timestamps & Duration**: The start time, end time, and total duration of the session.
 - **Key Hashes**: The unique `Session ID` and the SHA-256 `Manifest Hash`, which provides a fingerprint of the policy contract at the time of execution.

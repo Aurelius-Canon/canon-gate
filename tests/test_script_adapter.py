@@ -14,17 +14,18 @@ def test_execute_script_succeeds(script_adapter):
     """
     Tests that the adapter executes a script successfully, assuming
     it has already been approved by the core Egress validator.
+    This test uses a script that has no external dependencies.
     """
     proposal = ActionProposal(
         action="execute_script",
-        parameters={"script_name": "health_check"},
-        reason="Test health check",
+        parameters={"script_name": "write_demonstration_artifact"},
+        reason="Test basic script execution",
     )
 
     response_dict = script_adapter.execute(proposal)
 
     assert response_dict["status"] == "succeeded"
-    assert "OK: System is healthy." in response_dict["message"]
+    assert "Successfully created demonstration artifact" in response_dict["message"]
     assert response_dict["output"]["exit_code"] == 0
 
 def test_execute_missing_parameter_fails(script_adapter):
